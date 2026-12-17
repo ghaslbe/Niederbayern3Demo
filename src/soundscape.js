@@ -1,0 +1,54 @@
+import {sites,stream,width} from './map.js'
+import {sin,cos,hypot,smooth} from './math.js'
+
+// Listener = ground point under the centre of the viewport. Orthographic camera
+// distance is constant, so use visible height as the altitude of the listener.
+const emitters=[
+ ['farm',1,0,2.6,.64,15],
+ ['wind',2,-1,1.6,.44,16],
+ ['inn',3,-2.14,1.81,.46,15],
+ ['wheel',4,-5,0,.68,13],
+]
+export function mix(state,span,day){
+ const {x,z,az,zoom}=state
+ const magnification=zoom*14/span
+ const near=Math.min(1,Math.pow(magnification/1.88,.91))
+ const level=.032+.968*near
+ const sources={}
+ function locate(id,dx,dz,volume,reach,extent=0){
+  const d=Math.max(0,hypot(dx,dz)-extent)
+  const strength=(1-smooth((d-1)/(reach-1)))/(1+(d/8)**2)
+  const lateral=dx*cos(az)-dz*sin(az)
+  sources[id]={
+   gain:volume*strength*level,
+   pan:.78*Math.tanh(lateral/(4.7+1.5/(magnification+.04))),
+   cutoff:1050+15100*Math.sqrt(level*strength)
+  }
+ }
+ for(const [id,index,u,v,level,radius] of emitters){
+  const site=sites[index]
+  locate(id,site.x+u-x,site.z+v-z,level,radius,1.9)
+ }
+ // A single pulse at the chopping block, sharing the same spatial falloff as steps.
+ sources.wood=footfall({...state,span},2.92,4.32)
+ // Find the closest bank, even on bends where it is not at the camera's Z.
+ let best=Infinity,bx=0,bz=0
+ for(let k=-15;k<=15;k+=.5){
+  const u=stream(z+k)-x,dist=hypot(u,k)-width(z+k)
+  if(dist<best){best=dist;bx=u;bz=k}
+ }
+ locate('creek',bx,bz,.47,14,width(z+bz))
+ sources.forest={gain:(.046+.085*near)*(.18+.82*day),pan:0,cutoff:5100+near*8100}
+ return sources
+}
+
+export function footfall({x,z,az,zoom,span},px,pz){
+ const u=px-x,v=pz-z,d=hypot(u,v)
+ const near=Math.min(1,zoom*14/span/1.49)
+ const loudness=(1-smooth((d-1.6)/10))/(1+(d/6.4)**2)
+ return {
+  gain:.58*loudness*(.018+.982*near),
+  pan:.85*Math.tanh((u*cos(az)-v*sin(az))/(7-3*near)),
+  cutoff:1250+12400*Math.sqrt(near*loudness)
+ }
+}

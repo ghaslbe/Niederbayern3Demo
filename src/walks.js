@@ -1,0 +1,162 @@
+import {CatmullRomCurve3,Vector3} from 'three'
+import {sites,westLane,millLane,height,stream} from './map.js'
+import {sin,cos,hypot,smooth,clamp} from './math.js'
+
+// Positions on the centre line of the open doorway, including the porch.
+export function front(id,distance){
+ const {x,z,turn}=sites[id]
+ return [x+sin(turn)*distance-(id===0 ? .27 : 0),z+cos(turn)*distance]
+}
+export const threshold=[2.265,2.54,2.44,2.54,2.83]
+const west=[-8.42,7.46],middle=[-1.42,8.85],east=[5.76,8.14]
+const fork=x=>[x,8.28-.84*sin(x*.52)+.62*smooth(1-Math.abs(x-1.08)/2.12)]
+const branch=z=>[3.45+2.49*cos((z-9)*.271)+.026*(z-18),z]
+const lanes=[
+ [[-.27,3.54],[-1.28,4.87],[-1.57,6.51],middle],
+ [front(1,4.46),front(1,5.91),[-19.45,-1.49],
+  ...[-17.5,-15.58,-13.7,-11.65,-9.41].map(x=>[x,westLane(x)]),
+  [-8.7,1.3],[-9.02,3.17],[-8.26,5.26],west],
+ [front(2,3.78),[19.03,-5.51],...[-4,-2,0,2,4,6,7.54].map(z=>[14.86-3.09*sin(.28*z)-.181*z,z]),fork(9.46),fork(7.7),east],
+ [front(3,4.04),front(3,7.01),front(3,10.48),[2.45,24.38],
+  ...[22.43,20.23,18,16,14,12,10].map(branch),east],
+ [front(4,4.32),front(4,5.62),[-22.89,26.24],...[-21,-19,-17,-15.52].map(x=>[x,millLane(x)]),
+  ...[23.59,21,19,17,15,13,11,9].map(z=>[-10.06-.335*(z-10)-1.47*sin((z-9)*.36),z]),west]
+]
+const junctions=[1,0,2,2,0]
+const links=[[west,[-6.74,7.65],fork(-4.68),fork(-2.87),middle],[middle,fork(.61),fork(2.55),fork(4.44),east]]
+function approach(i){
+ return [front(i,threshold[i]-.7),front(i,threshold[i]),...lanes[i]]
+}
+export function route(from,to,offset=0){
+ const points=approach(from),a=junctions[from],b=junctions[to]
+ for(let j=a;j<b;j++)points.push(...links[j].slice(1))
+ for(let j=a;j>b;j--)points.push(...links[j-1].slice(0,-1).reverse())
+ points.push(...approach(to).reverse().slice(1))
+ return {from,to,...spline(points,offset)}
+}
+function spline(points,offset=0){
+ const knots=points.map(([x,z],i)=>{
+  const p=new Vector3(x,0,z)
+  if(i>=3&&i<points.length-3){
+   const u=points[i+1][0]-points[i-1][0],v=points[i+1][1]-points[i-1][1]
+   const shift=offset*(.72+.28*sin(i*1.6))/hypot(u,v)
+   p.x+=v*shift;p.z-=u*shift
+  }
+  return p
+ })
+ const curve=new CatmullRomCurve3(knots)
+ curve.arcLengthDivisions=knots.length*18
+ const length=curve.getLength()
+ return {length,at:d=>curve.getPointAt(clamp(d/length))}
+}
+
+// Trading road crosses the northern bridge, farm lane and the village fork.
+export function tradingRoad(reverse=false){
+ const points=[[-74,-5.1],[-55,-5.1],[-40,-5.1],[-34,-5.1],[-31,-5.1],
+  ...Array.from({length:20},(_,i)=>[i-30,westLane(i-30)]),
+  [-9.48,-1.03],[-8.75,.39],[-8.94,3.18],[-8.28,5.46],[-7.93,6.93],
+  ...links[0].slice(1),...links[1].slice(1),fork(7.7),fork(9.46),
+  [11.03,8.55],[11.68,7.36],[10.98,5.29],[11.74,3.46],
+  ...Array.from({length:32},(_,i)=>[13+2*i,3.36+1.17*sin((13+2*i)*.28)])]
+ return spline(reverse?points.reverse():points)
+}
+const bridge=stream(-5.1)
+export function groundAt(x,z){
+ const span=Math.abs(x-bridge)
+ if(span<4.53&&Math.abs(z+5.1)<1.42){
+  return (.1275+.42*(1-(span/4.25)**2))*(1-smooth((span-4.25)/.28))
+ }
+ const dx=x+.27
+ if(Math.abs(dx)<.89&&z>1.3&&z<3.28){
+  return .34-.16*smooth((z-2.74)/.2)-.18*smooth((z-3.08)/.2)
+ }
+ for(let i=1;i<sites.length;i++){
+  const site=sites[i],u=x-site.x,v=z-site.z
+  const side=u*cos(site.turn)-v*sin(site.turn),d=u*sin(site.turn)+v*cos(site.turn)
+  if(Math.abs(side)>1||d<1.38)continue
+  const end=i===4?3.43:i===2?2.93:3.04
+  const path=i===3 ? .066*(1-smooth((d-10.02)/.23)):0
+  if(d<end+.12)return path+((i===4 ? .214 : .174)-path)*(1-smooth((d-end+.11)/.23))
+  if(path>0)return path
+ }
+ return height(x,z)
+}
+export function isStone(x,z){
+ if(groundAt(x,z)>.035){
+  return sites.some(({x:u,z:v},i)=>hypot(x-u,z-v)<(i===3?10.3:3.8))
+ }
+ return false
+}
+
+// Reject departures whose predicted positions would overlap the handcart.
+function crossesCart(walker,cart){
+ for(let t=0;t*walker.pace+walker.d<walker.length+2&&t*cart.pace+cart.d<cart.length;t+=.42){
+  const a=walker.at(walker.d+t*walker.pace),b=cart.at(cart.d+t*cart.pace-.8)
+  if(a.distanceToSquared(b)<12.25)return true
+ }
+ return false
+}
+export function traffic(random=Math.random){
+ let reversed=false,cartDelay=0
+ const traveller={trip:{...tradingRoad(),d:19.5,pace:1.35,lastFoot:-1}}
+ const people=[{home:0,speed:1.27},{home:1,speed:1.14},{home:2,speed:1.33}]
+ let delay=1.65,departures=0
+ function dispatch(day){
+  const active=people.filter(p=>p.trip)
+  if(active.length>=2)return
+  // Reserve shared junctions until the walker goes indoors.
+  const busy=new Set()
+  for(const {trip:{from,to}} of active){
+   busy.add(from);busy.add(to)
+   const a=junctions[from],b=junctions[to]
+   for(let j=Math.min(a,b);j<=Math.max(a,b);j++)busy.add(5+j)
+  }
+  const options=[]
+  for(const p of people){
+   if(p.trip||p.rest>0||busy.has(p.home))continue
+   for(let to=0;to<sites.length;to++){
+    if(to===p.home||busy.has(to))continue
+    const a=junctions[p.home],b=junctions[to]
+    let free=true
+    for(let j=Math.min(a,b);j<=Math.max(a,b);j++)if(busy.has(5+j))free=false
+    if(free)options.push([p,to])
+   }
+  }
+  if(!options.length)return
+  const [p,to]=departures===0?[people[0],3]:options[Math.floor(random()*options.length)]
+  const path=route(p.home,to,(random()-.5)*.24)
+  const trip={...path,d:0,age:0,finish:0,pace:p.speed*(.94+.13*random()),lastFoot:-1}
+  if(traveller.trip&&crossesCart(trip,traveller.trip))return
+  p.trip=trip
+  delay=(18+random()*15)*(1.9-.9*day);departures++
+ }
+ return {people,traveller,tick(dt,day=1){
+  if(traveller.trip){
+   const road=traveller.trip
+   road.d+=dt*road.pace
+   if(road.d>=road.length){traveller.trip=null;cartDelay=34+random()*54}
+  }else if((cartDelay-=dt)<=0&&day>.3){
+   const road={...tradingRoad(!reversed),d:0,pace:1.21+random()*.19,lastFoot:-1}
+   if(people.some(p=>p.trip&&crossesCart(p.trip,road)))cartDelay=3
+   else{reversed=!reversed;traveller.trip=road}
+  }
+  const angles=sites.map(()=>0)
+  delay-=dt
+  for(const p of people){
+   if(!p.trip){p.rest=Math.max(0,(p.rest||0)-dt);continue}
+   const trip=p.trip
+   trip.age+=dt
+   const left=trip.length-trip.d
+   const pace=trip.pace*(.65+.35*smooth((Math.min(trip.d,left)-.12)/2.05))*(1+.035*sin(trip.age*1.82))
+   if(trip.age>.45)trip.d=Math.min(trip.length,trip.d+dt*pace)
+   angles[trip.from]=smooth(trip.age/.66)*(1-smooth((trip.d-2.29)/.95))
+   if(trip.d>=trip.length)trip.finish+=dt
+   angles[trip.to]=smooth((3.45-left)/1.07)*(1-smooth((trip.finish-.06)/.72))
+   if(trip.finish>.86){
+    p.home=trip.to;p.trip=null;p.rest=16+random()*37
+   }
+  }
+  if(delay<=0){delay=1;dispatch(day)}
+  return angles
+ }}
+}

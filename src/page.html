@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Waldweiler · Niederbayern</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#19231c;color:#fff4d5;font-family:Georgia,serif;-webkit-user-select:none;user-select:none;--gold:#efd197;--pad:clamp(16px,2.4vw,36px)}
+canvas{display:block;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+#veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 51%,#130e063d 100%),linear-gradient(175deg,#0d130e6e,transparent 19%),linear-gradient(0deg,#0d110e61,transparent 17%)}
+header,footer,nav,#north{position:fixed;display:flex;align-items:center}
+header,footer{left:var(--pad);text-shadow:0 2px 6px #090a03,0 1px 2px #1a1109}
+header{top:var(--pad);gap:15px;pointer-events:none}
+h1{font-size:clamp(25px,2.2vw,37px);letter-spacing:-.6px;font-weight:normal;margin:3px 0 0}
+small{display:flex;align-items:center;gap:8px;font:700 10px/1.2 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:3.3px;color:var(--gold)}
+small:after{content:'';height:1px;width:42px;background:linear-gradient(to right,#cba365,transparent)}
+.plate{background:linear-gradient(140deg,#363931ee,#161e1af5 60%,#26291ef5);box-shadow:0 0 0 2px #15160edb, inset 0 0 0 3px #10181299,0 4px 12px #100a0499;border:1px solid #d5b373;color:var(--gold);border-radius:50%}
+#crest{width:63px;height:63px;filter:drop-shadow(0 2px 5px #0e100e77)}
+button{display:grid;place-items:center;border:0;color:inherit;background:transparent;cursor:pointer;padding:0;width:46px;height:46px;transition:background .16s,color .16s}
+button:hover,button:focus-visible{color:#fff7d4;background-color:#7a663d;outline-color:var(--gold)}
+button:active{color:#fff;transform:scale(.94)}
+button svg,footer svg{fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px}
+#north{right:var(--pad);top:var(--pad);justify-content:center;width:68px;height:68px;border-radius:50%;filter:drop-shadow(0 2px 5px #11180f);background:radial-gradient(circle,#161910b3 52%,transparent 55%)}
+#north svg{width:100%;height:100%;overflow:visible}
+nav,footer{bottom:var(--pad)}
+nav{right:var(--pad);gap:14px}
+.bar{display:flex;align-items:center;border-radius:25px;overflow:hidden}
+.bar i,footer i{display:block;width:1px;height:19px;background:#d5b37366}
+footer{gap:10px;font:500 13px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:.25px;height:46px;color:#ffefcf}
+footer i{margin:0 6px;background:#ffedc983}footer svg{color:var(--gold);filter:drop-shadow(0 1px 2px #000)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#18211b;z-index:5;color:var(--gold);font-size:20px;text-align:center;padding:32px}
+#loading[hidden],.night #moon,body:not(.night) #sun{display:none}
+@media(max-width:670px),(max-height:490px){#crest{width:48px;height:48px}header{gap:10px}#north{width:54px;height:54px}h1{font-size:23px}small{font-size:9px;letter-spacing:2px}footer{display:none}nav{bottom:calc(16px + env(safe-area-inset-bottom))}button{width:44px;height:44px}}
+#release{pointer-events:auto;font:500 13px -apple-system,BlinkMacSystemFont,Arial,sans-serif;width:auto;height:32px;padding:0 12px;border-radius:20px}
+#places button[hidden],#release[hidden]{display:none}
+#choose{font:inherit;letter-spacing:inherit;text-shadow:inherit;pointer-events:auto;background:none;display:flex;gap:12px;width:auto;height:auto}
+#choose svg{width:18px;color:var(--gold)}
+#places{position:absolute;top:calc(100% + 13px);left:0;pointer-events:auto;min-width:236px;padding:7px;border-radius:12px;z-index:4}
+#places button{display:block;text-align:left;width:100%;padding:0 12px;border-radius:6px;font:17px Georgia,serif}
+@media(min-width:1230px){footer:before{content:'WASD zum Bewegen';padding-right:17px;margin-right:6px;border-right:1px solid #ffedc983}}
+#move[aria-pressed=true]{color:#241b0b;background:var(--gold)}
+#places{max-height:calc(100dvh - 138px);overflow:auto}
+@media(max-width:380px){nav{gap:7px}button{width:39px;height:40px}}
+#sound[aria-pressed="true"] .off,#sound[aria-pressed="false"] .on{display:none}
+@media(min-width:671px) and (max-width:1020px){footer{display:none}}
+@media(max-width:410px){nav{gap:7px}button{width:38px;height:40px}}
+@media(max-width:340px){nav{gap:5px;right:9px}button{width:36px;height:37px}}
+@media(max-width:480px){#release{position:absolute;top:calc(100% + 10px);left:0}}
+</style></head>
+<body>
+<div id="loading">Die Lichtung erwacht …</div>
+<div id="veil"></div>
+<header>
+<svg id="crest" class="plate" viewBox="0 0 64 64" aria-hidden="true">
+ <circle cx="32" cy="32" r="28" fill="none" stroke="#ad8c52" stroke-width=".8"/>
+ <g fill="#f3d9a1"><path d="M32 8l2 3-2 3-2-3zM32 50l2 3-2 3-2-3z"/>
+ <g id="axe" transform="rotate(42 32 32)"><path d="M30 10h4l-.5 30 1 11-4 3-1-12z" fill="#d2a463" stroke="#2b271a"/><path d="M27 13h9v7h-5q-7 0-10 6-5-6-4-13 6 3 10 0" stroke="#1b211a"/><path d="M18 14q0 6 4 10" fill="none" stroke="#fff9d8"/></g>
+ <use href="#axe" transform="translate(64 0) scale(-1 1)"/></g>
+</svg>
+<div><small>NIEDERBAYERN</small><h1><button id="choose" aria-controls="places" aria-expanded="false" title="Ort auswählen"><span id="title">Dorfansicht</span><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></h1></div>
+<button class="plate" id="release" hidden>Folgen beenden ×</button>
+<div class="plate" id="places" hidden></div>
+</header>
+<button id="north" title="Nach Norden ausrichten" aria-label="Nach Norden ausrichten">
+<svg viewBox="-34 -34 68 68" stroke="#eac88b" stroke-width="1">
+ <g id="rose">
+ <circle r="26" stroke-width=".9"/><circle r="22.5" stroke-dasharray="1 3.415" stroke-width="2.8"/>
+ <path d="M0 -21 4 -4 20 0 4 4 0 21 -4 4 -20 0 -4 -4Z" fill="#ffe5ac" stroke-width=".65"/>
+ <path d="M0 -20 4 -4 0 0 -4 -4Z" fill="#d0593a" stroke="none"/><path d="M0 0 0 20 -4 4ZM0 0 4 4 19 0ZM0 0 -4 -4 -19 0Z" fill="#97692d" stroke="none"/>
+ <circle r="3" fill="#4a321d"/>
+ <text y="-26.5" text-anchor="middle" fill="#ffe5ac" stroke="#282317" stroke-width="3" paint-order="stroke" font-size="12" font-weight="bold">N</text>
+ </g>
+</svg></button>
+<footer>
+<svg viewBox="0 0 24 24"><path d="M3 9c4-5 16-5 18 2 2 7-14 10-19 2m0 0v5m0-5 5 1"/><circle cx="12" cy="12" r="1"/></svg><span id="dragHint">Ziehen zum Drehen</span><i></i>
+<svg viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="6.5"/><path d="M12 6v4"/></svg>Scrollen zum Zoomen<i></i>Zum Folgen Person anklicken</footer>
+<nav aria-label="Ansicht">
+<button class="plate" id="sound" aria-label="Ton einschalten" aria-pressed="false">
+<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M15.7 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
+<button class="plate" id="move" aria-label="Kamera verschieben" aria-pressed="false" title="Verschieben mit Ziehen, rechter Maustaste oder WASD"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg></button>
+<button class="plate" id="light" title="Nachtansicht" aria-label="Nachtansicht">
+<svg id="moon" viewBox="0 0 24 24"><path d="M20.9 14.3A9.2 9.2 0 0 1 9.8 3.1a9.1 9.1 0 1 0 11.1 11.2Z"/><path d="M17 3v6m-3-3h6"/></svg>
+<svg id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
+<div class="plate bar">
+<button id="overview" title="Ganzes Dorf zeigen (Esc)" aria-label="Ganzes Dorf zeigen (Esc)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M9 12h6m-3-3v6"/></svg></button><i></i>
+<button id="minus" title="Herauszoomen (−)" aria-label="Herauszoomen"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><i></i>
+<button id="home" title="Zur Holzfällerhütte (Leertaste)" aria-label="Zur Holzfällerhütte"><svg viewBox="0 0 24 24"><path d="m2 11 10-8 10 8M5 9v12h5v-6h4v6h5V9"/></svg></button><i></i>
+<button id="plus" title="Heranzoomen (+)" aria-label="Heranzoomen"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+</div></nav>
+<!--game-->
+</body></html>
