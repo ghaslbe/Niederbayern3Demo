@@ -1,5 +1,7 @@
 # Waldweiler · Niederbayern
 
+![Dorfansicht von Waldweiler mit Häusern, Bach, Wassermühle und Windmühle](screenshot.png)
+
 Ein kleines, eigenständiges Three.js-Dorf zum Erkunden. Die Szene enthält mehrere Häuser, Wege, Felsen, einen Bach mit Wassermühle, eine Windmühle, arbeitende Dorfbewohner und einen Reisenden mit Handkarre. Die Kamera lässt sich drehen, verschieben und zoomen. Mit einem Klick auf eine Person folgt die Kamera ihr.
 
 ## Voraussetzungen
