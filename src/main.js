@@ -1,7 +1,9 @@
+import {railway} from './railway.js'
+import {highlands} from './highlands.js'
 import * as T from 'three'
 import {scene,V,C,PI,TAU,sin,cos,r,canvas,texture,flush} from './core.js'
 import {village} from './village.js'
-import {sites,height} from './map.js'
+import {sites,height,crossing,roadEnd,falls,southLimit,station} from './map.js'
 import {residents} from './people.js'
 import {audioController} from './audio.js'
 import {river} from './river.js'
@@ -19,7 +21,7 @@ function start(){
  renderer.shadowMap.type=T.PCFShadowMap
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.needsUpdate=true
- const camera=new T.OrthographicCamera(-1,1,1,-1,.1,260)
+ const camera=new T.OrthographicCamera(-1,1,1,-1,1,1250)
  const sky=new T.HemisphereLight(0xfff9f1,0x998493,1.52)
  const sun=new T.DirectionalLight(0xffe1ad,2.38)
  sun.position.set(-22,38.5,19.25)
@@ -28,12 +30,12 @@ function start(){
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.mapSize.set(3072,3072)
  sun.shadow.bias=-.00019;sun.shadow.normalBias=.018;sun.shadow.radius=2
- scene.background=C(0xccd0af)
- scene.fog=new T.Fog(0xdcdaba,123,159)
+ scene.background=C(0xd6e3ea)
+ scene.fog=new T.Fog(0xd6e3ea,630,962)
  scene.add(sky,sun)
  house();yard()
- const rotor=village(),animateRiver=river(),clearView=forest()
- details();ground();flush()
+ const rotor=village(),animateRiver=river(),{clearView,farGeo,spruceMat}=forest()
+ details();flush()
  const soft=canvas(128),halo=soft.createRadialGradient(64,64,0,64,64,64)
  halo.addColorStop(0,'#fff');halo.addColorStop(.26,'#ffffff8a');halo.addColorStop(1,'#ffffff00')
  soft.fillStyle=halo;soft.fillRect(0,0,128,128)
@@ -42,6 +44,8 @@ function start(){
   const item=new T.Sprite(new T.SpriteMaterial({map,color,transparent:true,opacity,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}))
   item.position.set(x,y,z);item.scale.setScalar(size);scene.add(item);return item
  }
+ const runTrain=railway(sprite)
+ ground();highlands(farGeo,spruceMat)
  const lights=[]
  for(let [x,y,z] of [[.72,2,2.94],[-2.87,1.63,3.54],[-4.97,1.67,0],[-2.72,1.6,-2.52],[1.35,1.6,-2.52]]){
   const light=new T.PointLight(0xff8a26,1,4.7,1.8)
@@ -59,12 +63,26 @@ function start(){
  const initial={az:-.444,tilt:.69,zoom:.90,x:-.88,z:1.55}
  const target={...initial},state={...initial}
  let day=true,lightness=1,span=14,overviewZoom=.42,selected=0,isOverview=false
+ const depot={name:'Bahnhof',x:station.x,z:station.z-5,y:2.26,az:PI-.25,tilt:.53,size:23}
+ const engine={name:'Dampflok',x:0,z:0,y:2,az:PI-.32,tilt:.57,size:14}
+ let train=runTrain(0)
+ const views=[
+  {name:'Alpenblick',x:-14,z:218,y:31,az:PI-.115,tilt:.29,size:347},
+  {name:'Holzbrücke',...crossing,y:1.55,az:2.22,tilt:.49,size:26},
+  {name:'Wasserfälle',x:-29,z:falls[0].z+9,y:22,az:PI+.12,tilt:.45,size:77},
+  {name:'Bergtäler',x:-16,z:309,y:42,az:-2.41,tilt:.83,size:278},
+  depot,engine,
+  {name:'Handelsweg',x:-119,z:-40,y:8,az:-1.93,tilt:.49,size:102}
+ ]
+ let landscape=null
+ const viewZoom=site=>span/site.size*Math.min(1,innerWidth/innerHeight/(site===views[0] ? .66 : 1.26))
  function resize(){
   const aspect=innerWidth/innerHeight
   span=Math.max(13.55,20.8/aspect)
   if(aspect<.92)span=Math.min(24,16.3/aspect)
   overviewZoom=Math.min(span/47.7,span*aspect/70)
   if(isOverview)target.zoom=overviewZoom
+  if(landscape)target.zoom=viewZoom(landscape)
   Object.assign(camera,{left:-span*aspect/2,right:span*aspect/2,top:span/2,bottom:-span/2})
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65,2240/innerWidth))
   renderer.setSize(innerWidth,innerHeight)
@@ -74,10 +92,11 @@ function start(){
  const limit=T.MathUtils.clamp
  const zoom=factor=>{
   isOverview=false
-  target.zoom=limit(target.zoom*factor,overviewZoom*.52,3.8)
+  target.zoom=limit(target.zoom*factor,Math.min(viewZoom(views[0]),span/330),3.8)
  }
  const nearestAngle=az=>az+Math.round((state.az-az)/TAU)*TAU
  function label(name){
+  landscape=null
   el('title').textContent=name
   el('places').hidden=true
   el('choose').setAttribute('aria-expanded','false')
@@ -116,24 +135,37 @@ function start(){
   button.textContent=name;button.onclick=()=>i===0?overview():focus(i-1)
   menu.append(button)
  }
+ function vista(site){
+  if(site===engine&&!train.visible)site=depot
+  release();isOverview=false;selected=-1
+  label(site.name);landscape=site
+  Object.assign(target,{x:site.x,z:site.z,tilt:site.tilt,az:nearestAngle(site.az),zoom:viewZoom(site)})
+ }
+ views.forEach((site,i)=>{
+  const button=document.createElement('button')
+  button.textContent=site.name+([' (7)',' (8)',' (9)',' (B)',' (H)',' (T)',''][i])
+  button.onclick=()=>vista(site)
+  menu.append(button)
+ })
+ el('mountains').onclick=()=>vista(views[0])
  el('choose').onclick=()=>{
   menu.hidden=!menu.hidden
   el('choose').setAttribute('aria-expanded',String(!menu.hidden))
  }
- overview()
+ vista(views[0])
  Object.assign(state,target)
  const rotate=(a,b)=>{target.az+=a;target.tilt=limit(target.tilt+b,.235,1.53)}
  const keys=new Set()
  let moving=false
  const free=()=>{
-  if(isOverview||selected!==-1||following)label('Freie Kamera')
+  if(landscape||isOverview||selected!==-1||following)label('Freie Kamera')
   if(following)release()
   isOverview=false;selected=-1
  }
  function move(side,forward){
   const a=state.az
-  target.x=limit(target.x+side*cos(a)-forward*sin(a),-56,56)
-  target.z=limit(target.z-side*sin(a)-forward*cos(a),-56,56)
+  target.x=limit(target.x+side*cos(a)-forward*sin(a),-roadEnd,roadEnd)
+  target.z=limit(target.z-side*sin(a)-forward*cos(a),-188,southLimit)
  }
  function pan(x,y){
   free()
@@ -145,7 +177,7 @@ function start(){
   const forward=down('KeyW')-down('KeyS'),side=down('KeyD')-down('KeyA')
   const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?2.45:1)*dt
   if(side||forward){
-   const distance=limit(span/state.zoom*.76,4,36)*speed/Math.hypot(side,forward)
+   const distance=limit(span/state.zoom*.76,4,98)*speed/Math.hypot(side,forward)
    free();move(side*distance,forward*distance)
   }
   rotate((down('KeyQ')-down('KeyE'))*speed*1.6,(down('KeyR')-down('KeyF'))*speed*.88)
@@ -169,7 +201,7 @@ function start(){
  const walk=residents(sound.step,sound.chop)
  el('release').onclick=free
  const traveller=walk.traveller
- const onRoad=()=>traveller.root.visible&&Math.abs(traveller.root.position.x)<56
+ const onRoad=()=>traveller.root.visible
  const findCart=document.createElement('button')
  findCart.textContent='Reisender mit Karre (6)'
  findCart.onclick=()=>{if(onRoad())follow(traveller)}
@@ -248,7 +280,8 @@ function start(){
   e.preventDefault()
   const old=target.zoom
   zoom(Math.exp(-limit(e.deltaY*(e.deltaMode?18:1),-270,270)*(e.ctrlKey ? .009 : .0022)))
-  if(!following&&target.zoom>old){
+  if(!following&&landscape!==engine&&target.zoom>old){
+   free()
    const diff=(1/old-1/target.zoom)*span/innerHeight
    move((e.clientX-innerWidth*.5)*diff,(innerHeight*.5-e.clientY)*diff/sin(state.tilt))
   }
@@ -259,13 +292,30 @@ function start(){
   if(e.ctrlKey||e.metaKey||e.altKey)return
   if(/^(Key[WASDQERF]|ShiftLeft|ShiftRight)$/.test(e.code)){keys.add(e.code);return}
   if(e.key===' '&&document.activeElement.tagName==='BUTTON')return
-  const actions={Escape:overview,'6':findCart.onclick,'1':()=>focus(0),'2':()=>focus(1),'3':()=>focus(2),'4':()=>focus(3),'5':()=>focus(4),'+':()=>zoom(1.16),'=':()=>zoom(1.16),'-':()=>zoom(.86),' ':reset,'0':reset,
+  if(e.code==='KeyH'){vista(depot);return}
+  if(e.code==='KeyT'){vista(engine);return}
+  if(e.code==='KeyB'){vista(views[3]);return}
+  const actions={Escape:overview,'7':()=>vista(views[0]),'8':()=>vista(views[1]),'9':()=>vista(views[2]),'6':findCart.onclick,'1':()=>focus(0),'2':()=>focus(1),'3':()=>focus(2),'4':()=>focus(3),'5':()=>focus(4),'+':()=>zoom(1.16),'=':()=>zoom(1.16),'-':()=>zoom(.86),' ':reset,'0':reset,
    ArrowLeft:()=>rotate(.13,0),ArrowRight:()=>rotate(-.13,0),ArrowUp:()=>rotate(0,.09),ArrowDown:()=>rotate(0,-.09)}
   if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
  })
- let cameraHeight=1.12,last=0,shadowDirty=true,shadowTime=-1
+ let cameraHeight=landscape.y,last=0,shadowDirty=true,shadowTime=-1
  function animate(ms){
-  const t=ms*.001,dt=Math.min(.09,t-last);last=t
+  const t=ms*.001,dt=limit(t-last,0,.09);last=t
+  train=runTrain(dt)
+  if(landscape===engine){
+   if(!train.visible)vista(depot)
+   else{
+    target.x=train.x-1.6;target.z=train.z
+    engine.y=train.y+2.31
+   }
+  }
+  const timetable=el('timetable')
+  timetable.hidden=landscape!==depot&&landscape!==engine
+  if(!timetable.hidden){
+   const line=(train.stopped?'Abfahrt':'Ankunft')+' in '+Math.ceil(train.remaining)+' s'
+   if(timetable.textContent!==line)timetable.textContent=line
+  }
   walk(dt,lightness)
   const available=onRoad()
   if(findCart.hidden===available)findCart.hidden=!available
@@ -287,20 +337,29 @@ function start(){
   }
   animateRiver(t)
   rotor.rotation.z=.53+t*.23
-  const aim=following?following.root.position.y+.97:1.12+Math.max(0,height(x,z))*.91+Math.max(0,1-Math.hypot(x-sites[2].x,z-sites[2].z)/7)*1.46
+  const aim=landscape?landscape.y:following?following.root.position.y+.97:1.12+Math.max(0,height(x,z))+Math.max(0,1-Math.hypot(x-sites[2].x,z-sites[2].z)/7)*1.46
   cameraHeight+=(aim-cameraHeight)*(1-Math.exp(-dt*11))
   const center=V(x,cameraHeight,z)
-  camera.position.copy(center).addScaledVector(V(sin(az)*cos(tilt),sin(tilt),cos(az)*cos(tilt)),105)
+  // Raise the viewing angle at close range if an intervening ridge hides the target.
+  let pitch=tilt
+  if(!landscape&&span/zoom<80){
+   for(let d=3;d<=500;d*=1.24){
+    const ridge=height(x+sin(az)*d,z+cos(az)*d)
+    pitch=Math.max(pitch,Math.atan2(ridge-cameraHeight+.65,d))
+   }
+  }
+  camera.position.copy(center).addScaledVector(V(sin(az)*cos(pitch),sin(pitch),cos(az)*cos(pitch)),580)
   camera.lookAt(center);camera.zoom=zoom;camera.updateProjectionMatrix()
   el('rose').setAttribute('transform','rotate('+(az*180/PI)+')')
   lightness+=((day?1:0)-lightness)*(1-Math.exp(-dt*3.1))
   const l=lightness
-  sound.update(state,span,l)
+  sound.update(state,span,l,train)
   sky.color.set(0x7390cf).lerp(C(0xfff9f1),l)
   sky.groundColor.set(0x584671).lerp(C(0x998493),l)
   sky.intensity=.93+.59*l
   sun.color.set(0x789de8).lerp(C(0xffe1ad),l);sun.intensity=.94+1.44*l
-  scene.fog.color.set(0x2a3c58).lerp(C(0xdcdaba),l)
+  scene.fog.color.set(0x2a3c58).lerp(C(0xd6e3ea),l)
+  scene.background.copy(scene.fog.color)
   lights.forEach(({light,glow},i)=>{
    const p=1+.046*sin(t*4+i)+.022*cos(t*13+i)
    light.intensity=(i===0?1.4:.38)*p*(6-5*l);glow.material.opacity=(.95-l*.62)*p

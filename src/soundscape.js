@@ -1,4 +1,4 @@
-import {sites,stream,width} from './map.js'
+import {sites,stream,width,source,riverAxis,riverWidth,falls,tributaries,brookX,brookWidth} from './map.js'
 import {sin,cos,hypot,smooth} from './math.js'
 
 // Listener = ground point under the centre of the viewport. Orthographic camera
@@ -32,12 +32,20 @@ export function mix(state,span,day){
  // A single pulse at the chopping block, sharing the same spatial falloff as steps.
  sources.wood=footfall({...state,span},2.92,4.32)
  // Find the closest bank, even on bends where it is not at the camera's Z.
- let best=Infinity,bx=0,bz=0
+ let best=Infinity,bx=0,bz=0,extent=0
  for(let k=-15;k<=15;k+=.5){
   const u=stream(z+k)-x,dist=hypot(u,k)-width(z+k)
-  if(dist<best){best=dist;bx=u;bz=k}
+  if(z+k<=source&&dist<best){best=dist;bx=u;bz=k;extent=width(z+k)}
+  for(const b of tributaries){
+   if(z+k<b.start||z+k>b.end)continue
+   const dx=brookX(b,z+k)-x,w=brookWidth(b,z+k),d=hypot(dx,k)-w
+   if(d<best){best=d;bx=dx;bz=k;extent=w}
+  }
+  const v=riverAxis(x+k)-z,side=hypot(k,v)-riverWidth(x+k)
+  if(side<best){best=side;bx=k;bz=v;extent=riverWidth(x+k)}
  }
- locate('creek',bx,bz,.47,14,width(z+bz))
+ const rapid=falls.some(f=>Math.abs(f.z-z)<10)
+ locate('creek',bx,bz,rapid?.91:.47,14,extent)
  sources.forest={gain:(.046+.085*near)*(.18+.82*day),pan:0,cutoff:5100+near*8100}
  return sources
 }

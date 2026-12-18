@@ -2,7 +2,7 @@ import * as T from 'three'
 import {scene,V,C,PI,TAU,r,rand,pick,abs,sin,cos,hypot,smooth,noise,tint,canvas,texture,pixels,flush,applyShadows,terrainSize,put,ball,flat,shade,group,rod,lump,log,rock,cone,bark,cyl,wood} from './core.js'
 import {stump} from './yard.js'
 
-import {track,yard,clearing,height,crags,sites,bank} from './map.js'
+import {track,yard,clearing,height,crags,sites,bank,railClearance,railTreeGap} from './map.js'
 function grassAmount(x,z,t=track(x,z)){
  const n=(noise(x*1.35,z*1.35)-.5)*.59+(noise(x*.55,z*.55)-.5)*1.12
  return smooth(Math.min(t-.81,yard(x,z)+.42)+n+.11)
@@ -12,7 +12,7 @@ export function ground(){
  const soil=pixels(3072,3072,(u,v)=>{
   const x=(u-.5)*size,z=(v-.5)*size
   const large=noise(x*.45,z*.45),medium=noise(x*2,z*2),fine=noise(x*7,z*7)
-  const t=track(x,z),g=grassAmount(x,z,t)
+  const t=track(x,z),g=grassAmount(x,z,t)*(z>40?smooth((bank(x,z)+.16)/1.07):1)
   const rut=1-smooth((abs(t-.64)+.087*medium-.06)/.215)
   const mottling=56*(large-.5)+39*(medium-.5)+39*(fine-.5)+r(-17,17)
   const n=noise(x*.169,z*.169)
@@ -24,17 +24,16 @@ export function ground(){
  applyShadows(soil)
  const geometry=new T.PlaneGeometry(size,size,688,688).rotateX(-PI/2)
  const pos=geometry.attributes.position
- for(let i=0;i<pos.count;i++)pos.setY(i,height(pos.getX(i),pos.getZ(i))-.008)
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=pos.getZ(i)
+  // Match the half-unit sampling along the adjoining terrain tiles.
+  let y=height(x,z)
+  if(abs(x)===size/2&&z*2%1)y=(height(x,z-.25)+height(x,z+.25))/2
+  if(abs(z)===size/2&&x*2%1)y=(height(x-.25,z)+height(x+.25,z))/2
+  pos.setY(i,y-.008)
+ }
  geometry.computeVertexNormals()
  const meadow=texture(soil)
- const edgeMap=texture(pixels(256,256,(u,v)=>{
-  const n=25*noise(u*14,v*14)+r(-10,10)
-  return [52+n,66+n,26+n*.62]
- }))
- edgeMap.wrapS=edgeMap.wrapT=T.MirroredRepeatWrapping
- edgeMap.repeat.set(28,28)
- const outer=new T.Mesh(new T.PlaneGeometry(size*4,size*4).rotateX(-PI/2),new T.MeshLambertMaterial({map:edgeMap}))
- outer.position.y=-.32;scene.add(outer)
  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({map:meadow,roughness:1}))
  mesh.receiveShadow=true;scene.add(mesh)
 }
@@ -48,7 +47,7 @@ function grass(){
  const pos=[],colors=[],normals=[]
  for(let i=0;i<65300;i++){
   const dist=i<42500?33:61,x=r(-dist,dist),z=r(-dist,dist),g=grassAmount(x,z)
-  if(bank(x,z)<.06)continue
+  if(railClearance(x,z)<.1||bank(x,z)<.06)continue
   if(g<.24||rand()>g*.97)continue
   const patch=noise(.91*x,.91*z)
   const h=r(.094,.324)*(.43+patch)*g
@@ -96,7 +95,7 @@ export function details(){
  }
  for(let i=0;i<640;i++){
   const x=r(-51,51),z=r(-51,51)
-  if(bank(x,z)<.51||grassAmount(x,z)<.69||clearing(x,z)<-.7)continue
+  if(railClearance(x,z)<1||bank(x,z)<.51||grassAmount(x,z)<.69||clearing(x,z)<-.7)continue
   if(i<189){
    const a=r(.18,.86)
    for(let j=0;j<4;j++){
@@ -116,7 +115,7 @@ export function details(){
  for(const [x,z,size] of crags){
   for(let i=0;i<32;i++){
    const a=i*2.4,d=size*Math.sqrt(i/32),px=x+cos(a)*d*1.35,pz=z+sin(a)*d*.81
-   if(track(px,pz)<1.9||clearing(px,pz)<-.49)continue
+   if(railClearance(px,pz)<2.4||track(px,pz)<1.9||clearing(px,pz)<-.49)continue
    const radius=size*(1-i/36)*r(.36,.79),h=radius*r(.8,2.15),y=height(px,pz)
    const color=tint(pick([0x80827f,0x939090,0xa8a299,0x756f69]))
    shade(px,pz,radius*1.91,radius*1.8,.91)
@@ -199,7 +198,7 @@ export function forest(){
   for(let j=0;j<count;j++){
    const a=j*TAU/count+r(-.057,.057),d=9.68+2.84*i+r(-1,1)
    const x=sin(a)*d,z=cos(a)*d
-   if(bank(x,z)<2.57||(abs(x)<26&&z>-14&&z<22&&(track(x,z)<3.35||hypot(x*.72,z)<14.6&&i%3!==0))||track(x,z)<2.13||clearing(x,z)<.62||crags.some(([a,b,s])=>hypot(a-x,b-z)<s*1.2))continue
+   if(railTreeGap(x,z)||bank(x,z)<2.57||(abs(x)<26&&z>-14&&z<22&&(track(x,z)<3.35||hypot(x*.72,z)<14.6&&i%3!==0))||track(x,z)<2.13||clearing(x,z)<.62||crags.some(([a,b,s])=>hypot(a-x,b-z)<s*1.2))continue
    const scale=r(.71,1.39)
    trees.push([x,z,scale])
   }
@@ -207,9 +206,9 @@ export function forest(){
  for(const [x,z,s] of [[5.77,-5.7,.74],[8.74,2.4,.51],[-5.66,-6.8,.72],[-2.1,-7.12,1.04],[3.6,-7.21,1.13],[.3,-8.22,.81],[-13.4,3.8,.52],[-25.9,4.14,.54],[13.3,-12.7,.68],[-1.88,21.5,.68]])trees.push([x,z,s])
  // Lower detail for the outer woodland, with gaps for meadows and rock outcrops.
  const farGeo=spruce(true),outerTrees=[]
- for(let i=-21;i<=21;i++)for(let j=-21;j<=21;j++){
+ for(let i=-24;i<=24;i++)for(let j=-24;j<=24;j++){
   const x=i*3.48+r(-1.27,1.27),z=j*3.48+r(-1.27,1.27)
-  if(hypot(x,z)<31.5||noise(x*.059,z*.059)<.31||track(x,z)<2.4||bank(x,z)<2.61||clearing(x,z)<1.17)continue
+  if(railTreeGap(x,z)||hypot(x,z)<31.5||noise(x*.059,z*.059)<.31+.35*smooth((hypot(x,z)-36)/43)||track(x,z)<2.4||bank(x,z)<2.61||clearing(x,z)<1.17)continue
   if(crags.some(([a,b,s])=>hypot(a-x,b-z)<s))continue
   outerTrees.push([x,z,r(.74,1.59)])
  }
@@ -231,17 +230,17 @@ export function forest(){
  // The trunk batch covers all trees and the two foliage batches split at the detail boundary.
  const matrix=new T.Matrix4(),oldScales=[],original=meshes.map(m=>m.instanceMatrix.clone())
  let previous=[]
- return ({az,tilt,x:cx,z:cz})=>{
+ const clearView=({az,tilt,x:cx,z:cz})=>{
   if([az,tilt,cx,cz].every((v,k)=>Math.abs(v-previous[k])<.0005))return false
   previous=[az,tilt,cx,cz]
-  const dx=sin(az),dz=cos(az)
+  const dx=sin(az),dz=cos(az),cameraGround=height(cx,cz)
   let changed=false
   allTrees.forEach(([x,z,s,y],i)=>{
    const depth=(x-cx)*dx+(z-cz)*dz
    const lateral=abs((x-cx)*dz-(z-cz)*dx)
    const side=smooth((lateral-5.8)/4.3)
    const available=depth*sin(tilt)-4.5+side*7.7
-   const clear=Math.max(.08,Math.min(1,((available/Math.max(.15,cos(tilt)))+1.12-y)/(6.9*s)))
+   const clear=Math.max(.08,Math.min(1,((available/Math.max(.15,cos(tilt)))+1.12+cameraGround-y)/(6.9*s)))
    let scale=1-(1-clear)*smooth((depth-1.6)/3.3)*(1-smooth((lateral-8.8)/2))
    for(const site of sites){
     const u=x-site.x,v=z-site.z,along=u*dx+v*dz,across=abs(u*dz-v*dx)
@@ -264,4 +263,5 @@ export function forest(){
   if(changed)for(const mesh of meshes)mesh.instanceMatrix.needsUpdate=true
   return changed
  }
+ return {clearView,farGeo,spruceMat}
 }

@@ -1,5 +1,5 @@
 import {CatmullRomCurve3,Vector3} from 'three'
-import {sites,westLane,millLane,height,stream} from './map.js'
+import {sites,roadEnd,westLane,eastLane,millLane,height,stream} from './map.js'
 import {sin,cos,hypot,smooth,clamp} from './math.js'
 
 // Positions on the centre line of the open doorway, including the porch.
@@ -52,12 +52,15 @@ function spline(points,offset=0){
 
 // Trading road crosses the northern bridge, farm lane and the village fork.
 export function tradingRoad(reverse=false){
- const points=[[-74,-5.1],[-55,-5.1],[-40,-5.1],[-34,-5.1],[-31,-5.1],
+ const approach=[]
+ for(let x=-roadEnd;x<=-32;x+=2)approach.push([x,westLane(x)])
+ const points=[...approach,[-31,-5.1],
   ...Array.from({length:20},(_,i)=>[i-30,westLane(i-30)]),
   [-9.48,-1.03],[-8.75,.39],[-8.94,3.18],[-8.28,5.46],[-7.93,6.93],
   ...links[0].slice(1),...links[1].slice(1),fork(7.7),fork(9.46),
   [11.03,8.55],[11.68,7.36],[10.98,5.29],[11.74,3.46],
-  ...Array.from({length:32},(_,i)=>[13+2*i,3.36+1.17*sin((13+2*i)*.28)])]
+  [13,eastLane(13)]]
+ for(let x=14;x<=roadEnd;x+=2)points.push([x,eastLane(x)])
  return spline(reverse?points.reverse():points)
 }
 const bridge=stream(-5.1)
@@ -98,7 +101,11 @@ function crossesCart(walker,cart){
 }
 export function traffic(random=Math.random){
  let reversed=false,cartDelay=0
- const traveller={trip:{...tradingRoad(),d:19.5,pace:1.35,lastFoot:-1}}
+ // The first cart is already approaching the bridge when the scene opens.
+ const road=tradingRoad()
+ let start=0
+ while(road.at(start).x<-55)start+=1
+ const traveller={trip:{...road,d:start,pace:1.35,lastFoot:-1}}
  const people=[{home:0,speed:1.27},{home:1,speed:1.14},{home:2,speed:1.33}]
  let delay=1.65,departures=0
  function dispatch(day){

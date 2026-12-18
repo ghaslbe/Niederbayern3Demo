@@ -4,6 +4,10 @@
 
 Ein kleines, eigenständiges Three.js-Dorf zum Erkunden. Die Szene enthält mehrere Häuser, Wege, Felsen, einen Bach mit Wassermühle, eine Windmühle, arbeitende Dorfbewohner und einen Reisenden mit Handkarre. Die Kamera lässt sich drehen, verschieben und zoomen. Mit einem Klick auf eine Person folgt die Kamera ihr.
 
+Südlich des Dorfes führt ein Weg vom Wirtshaus über eine hölzerne Flussbrücke zu zwei Wasserfällen. Drei weitere Bergbäche fließen durch die bewaldeten Vorberge. Darüber liegen ein Bergsee und mehrere schneebedeckte Bergzüge. Der Reisende zieht mit seiner Karre auf dem Handelsweg durch die Hügel im Westen und Osten.
+
+Am nördlichen Dorfrand hält alle 99 Spielsekunden eine Dampflok mit Kohletender und zwei Personenwagen. Nach zwölf Sekunden am Bahnsteig fährt der Zug weiter nach Osten. Die Bahnhofsansicht zeigt die Zeit bis zur nächsten Ankunft oder Abfahrt.
+
 ## Voraussetzungen
 
 - Node.js 20 oder neuer
@@ -32,16 +36,18 @@ Alternativ lässt sich die gebündelte Seite direkt mit `npm run build` erzeugen
 - Person anklicken, um ihr zu folgen
 - `Esc` zeigt wieder das ganze Dorf
 - `1` bis `5` wählen einen Ort, `6` folgt dem Reisenden, wenn er unterwegs ist
+- `7` zeigt den Alpenblick, `8` die Holzbrücke und `9` die Wasserfälle. Der Handelsweg ist über die Ortsauswahl oben links erreichbar.
+- `B` zeigt die Bergtäler, `H` den Bahnhof und `T` folgt der Dampflok. Zwischen den Fahrten führt `T` zum Bahnhof.
 - `M` schaltet den Ton ein oder aus
 
-Der Ton wird beim ersten Klick im Spiel aktiviert. Er umfasst Bach, Mühlen, Wald, Schritte und Axtschläge.
+Der Ton startet beim ersten Klick oder Tastendruck im Spiel. Neben Wasser, Mühlen, Wald, Schritten und Axtschlägen hört man in der Nähe der Bahn die Dampfstöße, das Rollen der Wagen und die Lokpfeife.
 
 ## Projektstruktur
 
 - `src/` enthält Spielszene, Figuren, Kamera, Steuerung und Geräuschmischung.
 - `audio/` enthält die eingebetteten MP3-Quelldateien.
 - `build.mjs` bündelt die Anwendung als eigenständige `index.html`.
-- `tests/` enthält Tests für Geräusche, Wege, Figuren und Verkehr.
+- `tests/` enthält Tests für Landschaft, Gewässer, Geräusche, Wege, Figuren und Verkehr.
 - `1797494154415.jpeg` ist die Bildvorlage des ursprünglichen Hauses.
 
 ## Tests

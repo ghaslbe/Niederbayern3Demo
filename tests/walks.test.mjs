@@ -24,8 +24,9 @@ test('Every path stays on the lanes and goes inside both doors',()=>{
 test('Cart crosses the bridge on its deck and leaves at the opposite edge',()=>{
  for(const reverse of [false,true]){
   const road=tradingRoad(reverse)
-  assert.ok(road.at(0).x*(reverse?1:-1)>70)
-  assert.ok(road.at(road.length).x*(reverse?-1:1)>70)
+  assert.ok(road.length>480)
+  assert.ok(road.at(0).x*(reverse?1:-1)>200)
+  assert.ok(road.at(road.length).x*(reverse?-1:1)>200)
   for(let d=0;d<road.length;d+=.1){
    const {x,z}=road.at(d)
    assert.ok(track(x,z)<1.17)
@@ -38,7 +39,8 @@ test('Sparse walks, door timing and gaps between cart journeys',()=>{
  let seed=74
  const sim=traffic(()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
  let arrivals=0,cartExits=0,hadCart=true
- for(let frame=0;frame<12000;frame++){
+ // Allow three trips over the full 500-unit route, including the rest stops.
+ for(let frame=0;frame<23000;frame++){
   const angles=sim.tick(.06)
   const trips=sim.people.map(p=>p.trip).filter(Boolean)
   const cart=sim.traveller.trip

@@ -32,6 +32,7 @@ footer i{margin:0 6px;background:#ffedc983}footer svg{color:var(--gold);filter:d
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#18211b;z-index:5;color:var(--gold);font-size:20px;text-align:center;padding:32px}
 #loading[hidden],.night #moon,body:not(.night) #sun{display:none}
 @media(max-width:670px),(max-height:490px){#crest{width:48px;height:48px}header{gap:10px}#north{width:54px;height:54px}h1{font-size:23px}small{font-size:9px;letter-spacing:2px}footer{display:none}nav{bottom:calc(16px + env(safe-area-inset-bottom))}button{width:44px;height:44px}}
+#timetable{position:absolute;top:calc(100% + 10px);left:0;padding:7px 13px;border-radius:20px;font:14px Georgia,serif}
 #release{pointer-events:auto;font:500 13px -apple-system,BlinkMacSystemFont,Arial,sans-serif;width:auto;height:32px;padding:0 12px;border-radius:20px}
 #places button[hidden],#release[hidden]{display:none}
 #choose{font:inherit;letter-spacing:inherit;text-shadow:inherit;pointer-events:auto;background:none;display:flex;gap:12px;width:auto;height:auto}
@@ -45,7 +46,7 @@ footer i{margin:0 6px;background:#ffedc983}footer svg{color:var(--gold);filter:d
 #sound[aria-pressed="true"] .off,#sound[aria-pressed="false"] .on{display:none}
 @media(min-width:671px) and (max-width:1020px){footer{display:none}}
 @media(max-width:410px){nav{gap:7px}button{width:38px;height:40px}}
-@media(max-width:340px){nav{gap:5px;right:9px}button{width:36px;height:37px}}
+@media(max-width:370px){nav{gap:5px;right:9px}button{width:34px;height:37px}}
 @media(max-width:480px){#release{position:absolute;top:calc(100% + 10px);left:0}}
 </style></head>
 <body>
@@ -60,6 +61,7 @@ footer i{margin:0 6px;background:#ffedc983}footer svg{color:var(--gold);filter:d
 </svg>
 <div><small>NIEDERBAYERN</small><h1><button id="choose" aria-controls="places" aria-expanded="false" title="Ort auswählen"><span id="title">Dorfansicht</span><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></h1></div>
 <button class="plate" id="release" hidden>Folgen beenden ×</button>
+<div class="plate" id="timetable" hidden></div>
 <div class="plate" id="places" hidden></div>
 </header>
 <button id="north" title="Nach Norden ausrichten" aria-label="Nach Norden ausrichten">
@@ -83,6 +85,7 @@ footer i{margin:0 6px;background:#ffedc983}footer svg{color:var(--gold);filter:d
 <svg id="moon" viewBox="0 0 24 24"><path d="M20.9 14.3A9.2 9.2 0 0 1 9.8 3.1a9.1 9.1 0 1 0 11.1 11.2Z"/><path d="M17 3v6m-3-3h6"/></svg>
 <svg id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
 <div class="plate bar">
+<button id="mountains" title="Alpenblick (7)" aria-label="Alpenblick (7)"><svg viewBox="0 0 24 24"><path d="M1 20 10 4l9 16H1Zm13-9 3-5 6 14h-4M6 11l3 1 2-2 3 2"/></svg></button><i></i>
 <button id="overview" title="Ganzes Dorf zeigen (Esc)" aria-label="Ganzes Dorf zeigen (Esc)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M9 12h6m-3-3v6"/></svg></button><i></i>
 <button id="minus" title="Herauszoomen (−)" aria-label="Herauszoomen"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><i></i>
 <button id="home" title="Zur Holzfällerhütte (Leertaste)" aria-label="Zur Holzfällerhütte"><svg viewBox="0 0 24 24"><path d="m2 11 10-8 10 8M5 9v12h5v-6h4v6h5V9"/></svg></button><i></i>

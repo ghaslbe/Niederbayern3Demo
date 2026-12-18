@@ -1,3 +1,4 @@
+import {trainAudio} from './train-sound.js'
 import creek from '../audio/creek.mp3'
 import wheel from '../audio/wheel.mp3'
 import axe from '../audio/axe.mp3'
@@ -13,7 +14,7 @@ const tracks={creek,wheel,axe,farm,forest,wind,inn,steps,stone}
 export function audioController(button){
  let ctx,output,loading,ready=false,enabled=false,previous=null
  const channels={},samples={},lastSample={}
- let limiter,listener,woodMix
+ let limiter,listener,woodMix,railSound
  function indicate(message){
   const active=enabled&&ready
   button.setAttribute('aria-pressed',String(active))
@@ -40,6 +41,7 @@ export function audioController(button){
    player.start(0)
    channels[name]={gain:gain.gain,cutoff:filter.frequency,pan:pan.pan}
   }
+  railSound=trainAudio(ctx,limiter)
   ready=true
  }
  function volume(){
@@ -91,9 +93,10 @@ export function audioController(button){
   source.start(0,index*.4,.395)
   source.onended=()=>{source.disconnect();filter.disconnect();volume.disconnect();panner.disconnect()}
  }
- function update(state,span,day){
+ function update(state,span,day,train){
   listener={...state,span}
   if(!ready||!enabled)return
+  if(train&&!document.hidden)railSound(state,span,train)
   if(previous&&Math.abs(day-previous.day)<.002&&span===previous.span&&
    ['x','z','az','zoom'].every(key=>Math.abs(previous[key]-state[key])<.0005))return
   previous={...state,span,day}

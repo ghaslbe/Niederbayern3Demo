@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {sites,stream} from '../src/map.js'
+import {sites,stream,riverAxis,riverBank} from '../src/map.js'
 import {mix} from '../src/soundscape.js'
 
 function listen(x,z,zoom=1,az=0,day=1){
@@ -20,7 +20,7 @@ test('Continuous sound near the stream, including the bends',()=>{
   const x=stream(z)
   assert.ok(listen(x,z).creek.gain>.2)
   assert.ok(listen(x,z,.25).creek.gain<listen(x,z).creek.gain)
-  assert.equal(listen(x+31,z).creek.gain,0)
+  if(riverBank(x+31,z)>16)assert.equal(listen(x+31,z).creek.gain,0)
  }
  assert.ok(listen(-26,20).wheel.gain>0 && listen(-26,20).creek.gain>0)
 })
@@ -31,4 +31,10 @@ test('Stereo direction changes on camera rotation',()=>{
 })
 test('Forest is quieter at night',()=>{
  assert.ok(listen(0,0,1,0,0).forest.gain<listen(0,0).forest.gain)
+})
+
+test('River remains audible on both sides of the bridge',()=>{
+ for(const x of [-170,-75,4,91,184]){
+  assert.ok(listen(x,riverAxis(x)).creek.gain>.2)
+ }
 })
