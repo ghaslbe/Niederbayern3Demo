@@ -37,7 +37,7 @@ function track(){
   }
  })
  // Planked level crossing on the north lane.
- for(let i=-4;i<=4;i++)box(-16.5,.216,i*.32,4,.136,.3,tint(oak))
+ for(let i=-4;i<=4;i++)box(-16.5,.216,railZ(-16.5)+i*.32,4,.136,.3,tint(oak))
 }
 function stationHouse(){
  group(station.x,0,station.z,0,()=>{

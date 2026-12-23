@@ -1,5 +1,5 @@
 import {CatmullRomCurve3,Vector3} from 'three'
-import {sites,roadEnd,westLane,eastLane,millLane,height,stream} from './map.js'
+import {sites,roadEnd,westLane,eastLane,northLane,schoolLane,millLane,height,stream} from './map.js'
 import {sin,cos,hypot,smooth,clamp} from './math.js'
 
 // Positions on the centre line of the open doorway, including the porch.
@@ -7,22 +7,29 @@ export function front(id,distance){
  const {x,z,turn}=sites[id]
  return [x+sin(turn)*distance-(id===0 ? .27 : 0),z+cos(turn)*distance]
 }
-export const threshold=[2.265,2.54,2.44,2.54,2.83]
+export const threshold=[2.265,2.54,2.44,2.54,2.83,6.14,2.85]
 const west=[-8.42,7.46],middle=[-1.42,8.85],east=[5.76,8.14]
 const fork=x=>[x,8.28-.84*sin(x*.52)+.62*smooth(1-Math.abs(x-1.08)/2.12)]
 const branch=z=>[3.45+2.49*cos((z-9)*.271)+.026*(z-18),z]
+// Shared knots let two routes join at their first intersection.
+const farmFork=[-9.41,westLane(-9.41)]
+const farmEnd=[farmFork,[-8.7,1.3],[-9.02,3.17],[-8.26,5.26],west]
+const churchEnd=[...[-1,-3.4,-5.7,-8,-10.65].map(x=>[x,schoolLane(x)]),
+ ...[-9.5,-8,-6,-4,-2.5].map(z=>[northLane(z),z]),...farmEnd]
 const lanes=[
  [[-.27,3.54],[-1.28,4.87],[-1.57,6.51],middle],
  [front(1,4.46),front(1,5.91),[-19.45,-1.49],
-  ...[-17.5,-15.58,-13.7,-11.65,-9.41].map(x=>[x,westLane(x)]),
-  [-8.7,1.3],[-9.02,3.17],[-8.26,5.26],west],
+  ...[-17.5,-15.58,-13.7,-11.65].map(x=>[x,westLane(x)]),...farmEnd],
  [front(2,3.78),[19.03,-5.51],...[-4,-2,0,2,4,6,7.54].map(z=>[14.86-3.09*sin(.28*z)-.181*z,z]),fork(9.46),fork(7.7),east],
  [front(3,4.04),front(3,7.01),front(3,10.48),[2.45,24.38],
   ...[22.43,20.23,18,16,14,12,10].map(branch),east],
  [front(4,4.32),front(4,5.62),[-22.89,26.24],...[-21,-19,-17,-15.52].map(x=>[x,millLane(x)]),
-  ...[23.59,21,19,17,15,13,11,9].map(z=>[-10.06-.335*(z-10)-1.47*sin((z-9)*.36),z]),west]
+  ...[23.59,21,19,17,15,13,11,9].map(z=>[-10.06-.335*(z-10)-1.47*sin((z-9)*.36),z]),west],
+ [front(5,7.15),...churchEnd],
+ [front(6,4.35),front(6,6.29),[11.2,-12.7],
+  ...[10.68,9,7,5,3,1].map(x=>[x,schoolLane(x)]),...churchEnd]
 ]
-const junctions=[1,0,2,2,0]
+const junctions=[1,0,2,2,0,0,0]
 const links=[[west,[-6.74,7.65],fork(-4.68),fork(-2.87),middle],[middle,fork(.61),fork(2.55),fork(4.44),east]]
 function approach(i){
  return [front(i,threshold[i]-.7),front(i,threshold[i]),...lanes[i]]
@@ -31,7 +38,12 @@ export function route(from,to,offset=0){
  const points=approach(from),a=junctions[from],b=junctions[to]
  for(let j=a;j<b;j++)points.push(...links[j].slice(1))
  for(let j=a;j>b;j--)points.push(...links[j-1].slice(0,-1).reverse())
- points.push(...approach(to).reverse().slice(1))
+ const arrival=approach(to)
+ // Avoid doubling back when both doors open onto the same branch.
+ while(points.at(-2)===arrival.at(-2)&&points.length>3&&arrival.length>3){
+  points.pop();arrival.pop()
+ }
+ points.push(...arrival.reverse().slice(1))
  return {from,to,...spline(points,offset)}
 }
 function spline(points,offset=0){
@@ -77,7 +89,7 @@ export function groundAt(x,z){
   const site=sites[i],u=x-site.x,v=z-site.z
   const side=u*cos(site.turn)-v*sin(site.turn),d=u*sin(site.turn)+v*cos(site.turn)
   if(Math.abs(side)>1||d<1.38)continue
-  const end=i===4?3.43:i===2?2.93:3.04
+  const end=i>=5?threshold[i]+.5:i===4?3.43:i===2?2.93:3.04
   const path=i===3 ? .066*(1-smooth((d-10.02)/.23)):0
   if(d<end+.12)return path+((i===4 ? .214 : .174)-path)*(1-smooth((d-end+.11)/.23))
   if(path>0)return path
@@ -86,7 +98,7 @@ export function groundAt(x,z){
 }
 export function isStone(x,z){
  if(groundAt(x,z)>.035){
-  return sites.some(({x:u,z:v},i)=>hypot(x-u,z-v)<(i===3?10.3:3.8))
+  return sites.some(({x:u,z:v},i)=>hypot(x-u,z-v)<(i===3?10.3:i===5?6.8:3.8))
  }
  return false
 }
@@ -116,7 +128,7 @@ export function traffic(random=Math.random){
   for(const {trip:{from,to}} of active){
    busy.add(from);busy.add(to)
    const a=junctions[from],b=junctions[to]
-   for(let j=Math.min(a,b);j<=Math.max(a,b);j++)busy.add(5+j)
+   for(let j=Math.min(a,b);j<=Math.max(a,b);j++)busy.add(sites.length+j)
   }
   const options=[]
   for(const p of people){
@@ -125,7 +137,7 @@ export function traffic(random=Math.random){
     if(to===p.home||busy.has(to))continue
     const a=junctions[p.home],b=junctions[to]
     let free=true
-    for(let j=Math.min(a,b);j<=Math.max(a,b);j++)if(busy.has(5+j))free=false
+    for(let j=Math.min(a,b);j<=Math.max(a,b);j++)if(busy.has(sites.length+j))free=false
     if(free)options.push([p,to])
    }
   }

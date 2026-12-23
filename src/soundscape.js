@@ -29,6 +29,13 @@ export function mix(state,span,day){
   const site=sites[index]
   locate(id,site.x+u-x,site.z+v-z,level,radius,1.9)
  }
+ // The tower carries farther than the smaller bell on the school roof.
+ for(const [name,index,zOffset,volume,reach] of [
+  ['church',5,4.2,1.04,62],['school',6,0,.72,34]
+ ]){
+  const site=sites[index]
+  locate(name,site.x-x,site.z+zOffset-z,volume*day,reach,3)
+ }
  // A single pulse at the chopping block, sharing the same spatial falloff as steps.
  sources.wood=footfall({...state,span},2.92,4.32)
  // Find the closest bank, even on bends where it is not at the camera's Z.

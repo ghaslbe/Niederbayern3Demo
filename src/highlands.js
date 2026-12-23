@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {scene,C,r,rand,pick,abs,sin,cos,smooth,noise,tint,pixels,texture,terrainSize} from './core.js'
 import {height,railTreeGap,bank,brookBank,track,westLane,eastLane,southLane,source,trailEnd,crossing} from './map.js'
+import {nearCastleRoad} from './castle-routes.js'
 
 // Terrain tiles share their edge samples. Keep fine spacing at the original
 // meadow, across the rock steps in the stream and along the trading road.
@@ -105,7 +106,7 @@ function woods(xs,zs,tile,fir,foliage,trunk,timber){
  const trees=[]
  for(let a=xs[0]+1.6;a<xs.at(-1);a+=3.5)for(let b=zs[0]+1.6;b<zs.at(-1);b+=3.5){
   const x=a+r(-1.28,1.28),z=b+r(-1.28,1.28)
-  if(railTreeGap(x,z)||abs(x)>318||z< -320||z>510||noise(x*.035,z*.035)+.3*rand()<.61+.19*smooth((50-abs(z-crossing.z))/30)||(z<source&&bank(x,z)<2.3)||brookBank(x,z)<2.3||track(x,z)<3.15)continue
+  if(railTreeGap(x,z)||nearCastleRoad(x,z)||abs(x)>318||z< -320||z>510||noise(x*.035,z*.035)+.3*rand()<.61+.19*smooth((50-abs(z-crossing.z))/30)||(z<source&&bank(x,z)<2.3)||brookBank(x,z)<2.3||track(x,z)<3.15)continue
   const y=height(x,z)
   if(abs(x-crossing.x)<9&&abs(z-crossing.z)<21)continue
   if(y>32+rand()*11||abs(height(x+1,z)-y)>1.16||abs(height(x,z+1)-y)>1.16)continue

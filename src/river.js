@@ -3,6 +3,7 @@ import {doorLeaf,scene,C,V,PI,TAU,r,rand,pick,abs,sin,cos,hypot,smooth,noise,tin
 import {stream,width,height,track,sites,crossing,riverAxis,riverWidth,riverBank,waterLevel,falls,source,tributaries,brookX,brookWidth,brookLevel,brookBank} from './map.js'
 import {roof,gable,windowFrame,masonry,oak,edge,dark,brass,iron} from './house.js'
 import {barrel} from './yard.js'
+import {watermillDetails} from './farm-school.js'
 
 function millHouse(){
  const {x,z}=sites[4]
@@ -276,7 +277,7 @@ function banks(){
  }
 }
 export function river(){
- millHouse();bridge(25.31);bridge(-5.1)
+ millHouse();watermillDetails();bridge(25.31);bridge(-5.1)
  for(let i=0;i<1200;i++){
   const z=r(-69,69),s=pick([-1,1])
   if(track(stream(z),z)<1.76||(s===1&&abs(z-19)<3.05))continue

@@ -2,10 +2,14 @@ import {railway} from './railway.js'
 import {highlands} from './highlands.js'
 import * as T from 'three'
 import {scene,V,C,PI,TAU,sin,cos,r,canvas,texture,flush} from './core.js'
+import {castle,lake} from './castle-routes.js'
+import {mountainCastles} from './castles.js'
+import {civicBuildings} from './church-school.js'
 import {village} from './village.js'
 import {sites,height,crossing,roadEnd,falls,southLimit,station} from './map.js'
 import {residents} from './people.js'
 import {audioController} from './audio.js'
+import {stroll} from './stroll.js'
 import {river} from './river.js'
 import {house} from './house.js'
 import {yard} from './yard.js'
@@ -33,9 +37,9 @@ function start(){
  scene.background=C(0xd6e3ea)
  scene.fog=new T.Fog(0xd6e3ea,630,962)
  scene.add(sky,sun)
- house();yard()
+ house();yard();civicBuildings()
  const rotor=village(),animateRiver=river(),{clearView,farGeo,spruceMat}=forest()
- details();flush()
+ details();mountainCastles();flush()
  const soft=canvas(128),halo=soft.createRadialGradient(64,64,0,64,64,64)
  halo.addColorStop(0,'#fff');halo.addColorStop(.26,'#ffffff8a');halo.addColorStop(1,'#ffffff00')
  soft.fillStyle=halo;soft.fillRect(0,0,128,128)
@@ -53,7 +57,13 @@ function start(){
   const glow=sprite(x,y,z,1.94,0xff9b28,.35,true)
   lights.push({light,glow})
  }
- const chimneys=[[-1.64,5.94,-.57],[-22.14,7.24,18.2]]
+ // Lanterns at the inn terrace and church door share one soft pool of light each.
+ for(const [i,d,y] of [[3,4.7,2.3],[5,7,2.5]]){
+  const {x,z,turn}=sites[i],light=new T.PointLight(0xff9a3c,1,8.5,1.5)
+  light.position.set(x+d*sin(turn),y,z+d*cos(turn));scene.add(light)
+  lights.push({light,strength:1.5})
+ }
+ const chimneys=[[sites[6].x-3.31,8.36,sites[6].z-.94],[-1.64,5.94,-.57],[-22.14,7.24,18.2]]
  for(const i of [1,3]){
   const {x,z,turn:a}=sites[i],u=i===1?2.08:2.58
   chimneys.push([x+u*cos(a)-.85*sin(a),i===1?6.48:8.2,z-u*sin(a)-.85*cos(a)])
@@ -71,8 +81,11 @@ function start(){
   {name:'Holzbrücke',...crossing,y:1.55,az:2.22,tilt:.49,size:26},
   {name:'Wasserfälle',x:-29,z:falls[0].z+9,y:22,az:PI+.12,tilt:.45,size:77},
   {name:'Bergtäler',x:-16,z:309,y:42,az:-2.41,tilt:.83,size:278},
+  castle,lake,
   depot,engine,
-  {name:'Handelsweg',x:-119,z:-40,y:8,az:-1.93,tilt:.49,size:102}
+  {name:'Handelsweg',x:-119,z:-40,y:8,az:-1.93,tilt:.49,size:102},
+  {name:'Falkensteintreppe',x:-87,z:330,y:38,az:-2.42,tilt:.84,size:78},
+  {name:'Talweg nach Falkenstein',x:-94,z:250,y:17,az:-1.6,tilt:.94,size:154}
  ]
  let landscape=null
  const viewZoom=site=>span/site.size*Math.min(1,innerWidth/innerHeight/(site===views[0] ? .66 : 1.26))
@@ -80,9 +93,10 @@ function start(){
   const aspect=innerWidth/innerHeight
   span=Math.max(13.55,20.8/aspect)
   if(aspect<.92)span=Math.min(24,16.3/aspect)
-  overviewZoom=Math.min(span/47.7,span*aspect/70)
+  overviewZoom=Math.min(span/61,span*aspect/75)
   if(isOverview)target.zoom=overviewZoom
   if(landscape)target.zoom=viewZoom(landscape)
+  else if(!isOverview&&sites[selected]?.size)target.zoom=viewZoom(sites[selected])
   Object.assign(camera,{left:-span*aspect/2,right:span*aspect/2,top:span/2,bottom:-span/2})
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65,2240/innerWidth))
   renderer.setSize(innerWidth,innerHeight)
@@ -119,18 +133,22 @@ function start(){
   const site=sites[index]
   label(site.name)
   const {turn,x,z,az}=site
+  if(site.size){
+   Object.assign(target,{x,z:z+2,tilt:site.tilt,zoom:viewZoom(site),az:nearestAngle(az)})
+   return
+  }
   Object.assign(target,index===0?initial:{
    x:x+1.35*sin(turn)-(index===4?1.86:0),z:z+1.35*cos(turn),tilt:index===4 ? .555 : .627,zoom:(index===2||index===4) ? .8 : .895
   },{az:nearestAngle(az)})
  }
  function overview(){
   release()
-  label('Dorfansicht');isOverview=true
-  Object.assign(target,{az:nearestAngle(-.185),tilt:.869,zoom:overviewZoom,x:-2.95,z:5.86})
+  label('Dorfansicht');isOverview=true;selected=-1
+  Object.assign(target,{az:nearestAngle(-.185),tilt:.869,zoom:overviewZoom,x:-2.35,z:-1.12})
  }
  const reset=()=>focus(0)
  const menu=el('places')
- for(const [i,name] of ['Dorfansicht',...sites.map(site=>site.name)].entries()){
+ for(const [i,name] of ['Dorfansicht',...sites.map(site=>site.key?site.name+' ('+site.key+')':site.name)].entries()){
   const button=document.createElement('button')
   button.textContent=name;button.onclick=()=>i===0?overview():focus(i-1)
   menu.append(button)
@@ -143,7 +161,7 @@ function start(){
  }
  views.forEach((site,i)=>{
   const button=document.createElement('button')
-  button.textContent=site.name+([' (7)',' (8)',' (9)',' (B)',' (H)',' (T)',''][i])
+  button.textContent=site.name+([' (7)',' (8)',' (9)',' (B)',' (N)',' (J)',' (H)',' (T)','','',''][i])
   button.onclick=()=>vista(site)
   menu.append(button)
  })
@@ -200,6 +218,14 @@ function start(){
  const sound=audioController(el('sound'))
  const walk=residents(sound.step,sound.chop)
  el('release').onclick=free
+ const promenade=stroll({view,sun,clearView,step:sound.step,shadowsChanged:()=>shadowDirty=true,onLeave:overview})
+ function goForAWalk(){
+  release();isOverview=false;selected=-1
+  label('Spaziergang')
+  promenade.enter()
+ }
+ el('stroll').onclick=goForAWalk
+ addEventListener('resize',()=>promenade.resize())
  const traveller=walk.traveller
  const onRoad=()=>traveller.root.visible
  const findCart=document.createElement('button')
@@ -241,6 +267,7 @@ function start(){
  }
  view.oncontextmenu=e=>e.preventDefault()
  view.onpointerdown=e=>{
+  if(promenade.active)return
   menu.hidden=true;el('choose').setAttribute('aria-expanded','false')
   tap=!fingers.size&&e.button===0?e:null
   candidate=tap&&pickPerson(e)
@@ -249,6 +276,7 @@ function start(){
  }
  view.onlostpointercapture=view.onpointercancel=e=>fingers.delete(e.pointerId)
  view.onpointerup=e=>{
+  if(promenade.active)return
   fingers.delete(e.pointerId)
   if(tap&&tap.pointerId===e.pointerId){
    const actor=candidate?.root.visible?candidate:pickPerson(e)
@@ -259,6 +287,7 @@ function start(){
   tap=null
  }
  view.onpointermove=e=>{
+  if(promenade.active)return
   const last=fingers.get(e.pointerId)
   if(!last){
    const i=pickSite(e)
@@ -278,6 +307,7 @@ function start(){
  }
  view.addEventListener('wheel',e=>{
   e.preventDefault()
+  if(promenade.active)return
   const old=target.zoom
   zoom(Math.exp(-limit(e.deltaY*(e.deltaMode?18:1),-270,270)*(e.ctrlKey ? .009 : .0022)))
   if(!following&&landscape!==engine&&target.zoom>old){
@@ -290,10 +320,16 @@ function start(){
  addEventListener('keyup',e=>keys.delete(e.code))
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(promenade.active){promenade.key(e);return}
+  if(e.code==='KeyG'){goForAWalk();return}
   if(/^(Key[WASDQERF]|ShiftLeft|ShiftRight)$/.test(e.code)){keys.add(e.code);return}
   if(e.key===' '&&document.activeElement.tagName==='BUTTON')return
+  const landmark=sites.findIndex(site=>site.key&&e.code==='Key'+site.key)
+  if(landmark!==-1){focus(landmark);return}
   if(e.code==='KeyH'){vista(depot);return}
   if(e.code==='KeyT'){vista(engine);return}
+  if(e.code==='KeyN'){vista(views[4]);return}
+  if(e.code==='KeyJ'){vista(views[5]);return}
   if(e.code==='KeyB'){vista(views[3]);return}
   const actions={Escape:overview,'7':()=>vista(views[0]),'8':()=>vista(views[1]),'9':()=>vista(views[2]),'6':findCart.onclick,'1':()=>focus(0),'2':()=>focus(1),'3':()=>focus(2),'4':()=>focus(3),'5':()=>focus(4),'+':()=>zoom(1.16),'=':()=>zoom(1.16),'-':()=>zoom(.86),' ':reset,'0':reset,
    ArrowLeft:()=>rotate(.13,0),ArrowRight:()=>rotate(-.13,0),ArrowUp:()=>rotate(0,.09),ArrowDown:()=>rotate(0,-.09)}
@@ -330,14 +366,17 @@ function start(){
   keysDown(dt)
   for(const key in state)state[key]+=(target[key]-state[key])*(1-Math.exp(-dt*15))
   const {az,tilt,x,z,zoom}=state
-  if(clearView(state))shadowDirty=true
+  if(promenade.active)promenade.update(dt,t,lightness)
+  else if(clearView(state))shadowDirty=true
   if(shadowDirty&&t-shadowTime>.25){
    renderer.shadowMap.needsUpdate=true
    shadowDirty=false;shadowTime=t
   }
   animateRiver(t)
   rotor.rotation.z=.53+t*.23
-  const aim=landscape?landscape.y:following?following.root.position.y+.97:1.12+Math.max(0,height(x,z))+Math.max(0,1-Math.hypot(x-sites[2].x,z-sites[2].z)/7)*1.46
+  const landmark=!isOverview&&sites[selected]?.size?sites[selected]:null
+  const aim=(landscape||landmark)?.y??(following?following.root.position.y+.97:
+   1.12+Math.max(0,height(x,z))+Math.max(0,1-Math.hypot(x-sites[2].x,z-sites[2].z)/7)*1.46)
   cameraHeight+=(aim-cameraHeight)*(1-Math.exp(-dt*11))
   const center=V(x,cameraHeight,z)
   // Raise the viewing angle at close range if an intervening ridge hides the target.
@@ -350,19 +389,23 @@ function start(){
   }
   camera.position.copy(center).addScaledVector(V(sin(az)*cos(pitch),sin(pitch),cos(az)*cos(pitch)),580)
   camera.lookAt(center);camera.zoom=zoom;camera.updateProjectionMatrix()
-  el('rose').setAttribute('transform','rotate('+(az*180/PI)+')')
+  const walking=promenade.active,{player}=promenade
+  el('rose').setAttribute('transform','rotate('+((walking?player.az:az)*180/PI)+')')
   lightness+=((day?1:0)-lightness)*(1-Math.exp(-dt*3.1))
   const l=lightness
-  sound.update(state,span,l,train)
+  // On foot the ears are at the player, as close as the nearest zoom.
+  sound.update(walking?{x:player.x,z:player.z,az:player.az,tilt,zoom:1.9*span/14}:state,span,l,train,selected)
   sky.color.set(0x7390cf).lerp(C(0xfff9f1),l)
   sky.groundColor.set(0x584671).lerp(C(0x998493),l)
   sky.intensity=.93+.59*l
   sun.color.set(0x789de8).lerp(C(0xffe1ad),l);sun.intensity=.94+1.44*l
   scene.fog.color.set(0x2a3c58).lerp(C(0xd6e3ea),l)
   scene.background.copy(scene.fog.color)
-  lights.forEach(({light,glow},i)=>{
+  lights.forEach(({light,glow,strength},i)=>{
    const p=1+.046*sin(t*4+i)+.022*cos(t*13+i)
-   light.intensity=(i===0?1.4:.38)*p*(6-5*l);glow.material.opacity=(.95-l*.62)*p
+   // Lanterns stay subtle by day and take over after dark.
+   light.intensity=strength?strength*p*(5-4.8*l):(i===0?1.4:.38)*p*(6-5*l)
+   if(glow)glow.material.opacity=(.95-l*.62)*p
   })
   smoke.forEach((plume,j)=>plume.forEach((s,i)=>{
    const [cx,cy,cz]=chimneys[j]
@@ -374,7 +417,7 @@ function start(){
    s.position.y+=dt*.15*cos(t*.85+i);s.position.x+=dt*.19*sin(.58*t+i)
    s.material.opacity=(.5+.5*cos(t*1.4+i))*(.97-.49*l)
   })
-  renderer.render(scene,camera)
+  renderer.render(scene,walking?promenade.camera:camera)
   el('loading').hidden=true
   requestAnimationFrame(animate)
  }

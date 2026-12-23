@@ -1,12 +1,16 @@
+import {grade} from './castle-routes.js'
 import {abs,hypot,sin,cos,smooth,noise} from './math.js'
 export const sites=[
  {name:'Holzfällerhütte',x:0,z:0,turn:0,az:-.444,y:2.2,radius:5},
  {name:'Bauernhof',x:-23,z:-7,turn:.42,az:-.1,y:2.3,radius:4.7},
  {name:'Windmühle',x:21,z:-10,turn:-.5,az:-.89,y:3.7,radius:3.7},
  {name:'Wirtshaus',x:11,z:18,turn:-.87,az:-1.37,y:2.7,radius:4.3},
- {name:'Wassermühle',x:-24,z:19,turn:0,az:-.88,y:2.8,radius:5}
+ {name:'Wassermühle',x:-24,z:19,turn:0,az:-.88,y:2.8,radius:5},
+ {name:'Dorfkirche',x:-1,z:-19.5,turn:0,az:-.64,y:6.4,radius:5.7,key:'K',size:23,tilt:.368},
+ {name:'Schulhaus',x:11.2,z:-20.25,turn:0,az:-.34,y:2.7,radius:5.2,key:'L',size:16,tilt:.505}
 ]
-export const crags=[[-14.6,-7.84,2.57],[-16.3,7.8,2.43],[10.61,-4.95,2.55],[-3.9,16.51,2.08],[17.31,9.52,2.89],[-4.7,-12.3,2.3],[25.5,4.7,2.21],[-20,12,2.9],[-7,26,2.54],[-21,35,3.8],[-46,12,4],[-48,38,3.1],[30,25,4.1],[39,13,2.6],[48,29,4.8],[29,-30,3.8],[15,-37,4.4],[-18,-27,4.65],[-51,-22,4.3],[-32,-40,4.9],[5,46,3.85],[8,37,2.81],[43,-17,4.2],[-9,-72,3.4],[-49,49,4.4]]
+export {castle} from './castle-routes.js'
+export const crags=[[-14.6,-7.84,2.57],[-16.3,7.8,2.43],[10.61,-4.95,1.26],[-3.9,16.51,2.08],[17.31,9.52,2.89],[25.5,4.7,2.21],[-20,12,2.9],[-7,26,2.54],[-21,35,3.8],[-46,12,4],[-48,38,3.1],[30,25,4.1],[39,13,2.6],[48,29,4.8],[29,-30,3.8],[15,-37,4.4],[-18,-27,4.65],[-51,-22,4.3],[-32,-40,4.9],[5,46,3.85],[8,37,2.81],[43,-17,4.2],[-9,-72,3.4],[-49,49,4.4]]
 // Positive Z is south. The same stepped profile drives bed, banks and water.
 export const crossing={x:4,z:112,span:28}
 export const falls=[{z:214,rise:18,run:4},{z:241,rise:25,run:5}]
@@ -67,17 +71,23 @@ export function westLane(x){
  if(x>=-24.8)return lane+(1.32-lane)*smooth((-x-17.8)/7)
  return 1.32-6.42*smooth((-x-24.8)/5.65)
 }
+export const northLane=z=>-7.86+1.76*sin(z*.42-2.63)+.17*Math.max(z,-47)-2.84*smooth(1-abs(z+4)/6)
+export const schoolLane=x=>-11.31+.39*sin(x*.37)
 // Distance to each lane is measured across its local slope, to keep both wheel tracks parallel.
 export function track(x,z){
  const a=z*.42-2.63
- const dx=(x+7.86-1.76*sin(a)-.17*Math.max(z,-47))/Math.sqrt(1+(.74*cos(a)+.17)**2)
+ const dx=(x-northLane(z))/Math.sqrt(1+(.74*cos(a)+.17)**2)
  const fork=(z-8.28+.84*sin(x*.52))/Math.sqrt(1+.19*cos(x*.52)**2)
  const west=(z-westLane(x))/Math.sqrt(1+((westLane(x+.25)-westLane(x-.25))*2)**2)
  const east=(x-14.86+3.09*sin(.28*z)+.181*z)/Math.sqrt(1+(.865*cos(.28*z)+.181)**2)
  const inn=(x-southLane(z))/1.08
  const mill=abs(z-millLane(x))+Math.max(0,x+14.28)
  const bend=abs(x+10.06+.335*(z-10)+1.47*sin((z-9)*.36))+Math.max(0,5.87-z,z-26.32)
- return Math.min(abs(dx)+Math.max(0,z-9),
+ const square=z< -8&&z> -21?Math.min(
+  abs(z-schoolLane(x))+Math.max(0,-11-x,x-sites[6].x),
+  abs(x-sites[5].x)+Math.max(0,z+11,-14-z),
+  abs(x-sites[6].x)+Math.max(0,z+11,-18.3-z)):Infinity
+ return Math.min(square,abs(dx)+Math.max(0,z-9),
   abs(fork)+Math.max(0,-x-5.55,x-11.94),
   abs(west)+Math.max(0,x+8.46),
   abs(east)+Math.max(0,z-8.56,-z-6.7),
@@ -91,11 +101,14 @@ function innPath(x,z){
 }
 export function yard(x,z){
  const hut=Math.max(abs(x+1.05)*.81-6.1,abs(z-2.5)-3.08,hypot((x+1.12)*.66,z-2.28)-4.21)
- return Math.min(hut,Math.abs(x+1.54)*1.61+Math.max(0,5.6-z,z-8.8)-.63,innPath(x,z),hypot((x+23.12)*.74,z-21.62)-3.99,hypot((x+22)*.76,z+5.46)-3.92,
+ return Math.min(hut,
+  Math.max(abs(x+1)-2.4,abs(z+13)-1.74),
+  Math.max(abs(x-11.2)-4.96,abs(z+15.3)-2.68),Math.abs(x+1.54)*1.61+Math.max(0,5.6-z,z-8.8)-.63,innPath(x,z),hypot((x+23.12)*.74,z-21.62)-3.99,hypot((x+22)*.76,z+5.46)-3.92,
   hypot((x-20)*.78,z+8.25)-3.78,hypot(x-9.95,(z-19.15)*.91)-4.77)
 }
 export function clearing(x,z){
- return Math.min(innPath(x,z)-1.12,hypot(x+24,z-19)-7.43,Math.max(abs(x)-7,abs(z-1.58)-5.9),
+ return Math.min(Math.max(abs(x+1)-5.25,abs(z+18.6)-7.4),
+  Math.max(abs(x-11.2)-6.3,abs(z+18.65)-6.55),innPath(x,z)-1.12,hypot(x+24,z-19)-7.43,Math.max(abs(x)-7,abs(z-1.58)-5.9),
   hypot(x+23,z+7)-7.52,hypot(x-21,z+10)-7.45,
   hypot(x-11,z-18)-7.97,Math.max(abs(x-24.8)-4.88,abs(z+5.22)-3.15))
 }
@@ -223,6 +236,7 @@ export function railTreeGap(x,z){
  return railClearance(x,z)<2.9||(d>=0&&d<25+4*sin(x*.13))
 }
 export function height(x,z){
+ if(z> -25&&(x>78&&x<265&&z<92||x<0&&x> -130&&z>174&&z<396))return grade(x,z,terrain(x,z))
  if(z> -20)return terrain(x,z)
  const clearance=railClearance(x,z)
  if(clearance>36)return terrain(x,z)

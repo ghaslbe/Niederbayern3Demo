@@ -39,19 +39,23 @@ footer i{margin:0 6px;background:#ffedc983}footer svg{color:var(--gold);filter:d
 #choose svg{width:18px;color:var(--gold)}
 #places{position:absolute;top:calc(100% + 13px);left:0;pointer-events:auto;min-width:236px;padding:7px;border-radius:12px;z-index:4}
 #places button{display:block;text-align:left;width:100%;padding:0 12px;border-radius:6px;font:17px Georgia,serif}
-@media(min-width:1230px){footer:before{content:'WASD zum Bewegen';padding-right:17px;margin-right:6px;border-right:1px solid #ffedc983}}
+@media(min-width:1320px){footer:before{content:'WASD zum Bewegen';padding-right:17px;margin-right:6px;border-right:1px solid #ffedc983}}
 #move[aria-pressed=true]{color:#241b0b;background:var(--gold)}
 #places{max-height:calc(100dvh - 138px);overflow:auto}
 @media(max-width:380px){nav{gap:7px}button{width:39px;height:40px}}
 #sound[aria-pressed="true"] .off,#sound[aria-pressed="false"] .on{display:none}
-@media(min-width:671px) and (max-width:1020px){footer{display:none}}
+@media(min-width:671px) and (max-width:1090px){footer{display:none}}
 @media(max-width:410px){nav{gap:7px}button{width:38px;height:40px}}
 @media(max-width:370px){nav{gap:5px;right:9px}button{width:34px;height:37px}}
 @media(max-width:480px){#release{position:absolute;top:calc(100% + 10px);left:0}}
+.strolling footer,.strolling nav,.strolling #choose svg{display:none}.strolling #choose{pointer-events:none}.strolling canvas{cursor:crosshair}
+@media(pointer:coarse){#stroll{display:none}}
+#strollHint{position:fixed;bottom:var(--pad);left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:22px;font:500 13px/1.3 -apple-system,BlinkMacSystemFont,Arial,sans-serif;text-align:center;pointer-events:none}
 </style></head>
 <body>
 <div id="loading">Die Lichtung erwacht …</div>
 <div id="veil"></div>
+<div class="plate" id="strollHint" hidden>WASD gehen · Maus umsehen · Umschalt rennen · N Tag/Nacht · M Ton · Esc beenden</div>
 <header>
 <svg id="crest" class="plate" viewBox="0 0 64 64" aria-hidden="true">
  <circle cx="32" cy="32" r="28" fill="none" stroke="#ad8c52" stroke-width=".8"/>
@@ -84,6 +88,7 @@ footer i{margin:0 6px;background:#ffedc983}footer svg{color:var(--gold);filter:d
 <button class="plate" id="light" title="Nachtansicht" aria-label="Nachtansicht">
 <svg id="moon" viewBox="0 0 24 24"><path d="M20.9 14.3A9.2 9.2 0 0 1 9.8 3.1a9.1 9.1 0 1 0 11.1 11.2Z"/><path d="M17 3v6m-3-3h6"/></svg>
 <svg id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
+<button class="plate" id="stroll" title="Spaziergang (G)" aria-label="Spaziergang durch das Dorf (G)"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m8 21 3-6 3 2 1 5M11 15l1-7-4 2-1 4m5-6 3 4 4 1"/></svg></button>
 <div class="plate bar">
 <button id="mountains" title="Alpenblick (7)" aria-label="Alpenblick (7)"><svg viewBox="0 0 24 24"><path d="M1 20 10 4l9 16H1Zm13-9 3-5 6 14h-4M6 11l3 1 2-2 3 2"/></svg></button><i></i>
 <button id="overview" title="Ganzes Dorf zeigen (Esc)" aria-label="Ganzes Dorf zeigen (Esc)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M9 12h6m-3-3v6"/></svg></button><i></i>

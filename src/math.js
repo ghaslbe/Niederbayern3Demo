@@ -9,3 +9,8 @@ export function noise(x,z){
  const i=Math.floor(x),j=Math.floor(z),u=smooth(x-i),v=smooth(z-j)
  return (sample(i,j)*(1-u)+sample(i+1,j)*u)*(1-v)+(sample(i,j+1)*(1-u)+sample(i+1,j+1)*u)*v
 }
+// Decorate without shifting the random sequence that lays out everything built later.
+export function undisturbed(fn){
+ const saved=seed
+ fn();seed=saved
+}

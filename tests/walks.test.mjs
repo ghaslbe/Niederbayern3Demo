@@ -64,3 +64,12 @@ test('One-shot effects attenuate with zoom and distance and pan with the camera'
  assert.ok(near.pan>0&&footfall({...state,az:Math.PI},2,0).pan<0)
  assert.equal(footfall(state,16,0).gain,0)
 })
+
+test('Church and school share a direct footpath without a detour through the village',()=>{
+ for(const [from,to] of [[5,6],[6,5]]){
+  const path=route(from,to)
+  assert.ok(path.length<23)
+  for(let d=0;d<path.length;d+=.1)assert.ok(path.at(d).z< -10)
+  assert.ok(groundAt(...front(from,threshold[from]))>.15)
+ }
+})

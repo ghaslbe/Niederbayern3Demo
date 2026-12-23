@@ -38,3 +38,12 @@ test('River remains audible on both sides of the bridge',()=>{
   assert.ok(listen(x,riverAxis(x)).creek.gain>.2)
  }
 })
+test('The church and school bells fade with distance and stay quiet at night',()=>{
+ for(const [name,index] of [['church',5],['school',6]]){
+  const {x,z}=sites[index]
+  assert.ok(listen(x,z)[name].gain>.25)
+  assert.ok(listen(x,z)[name].gain>listen(x+14,z)[name].gain)
+  assert.equal(listen(x,z,1,0,0)[name].gain,0)
+  assert.equal(listen(x+80,z)[name].gain,0)
+ }
+})

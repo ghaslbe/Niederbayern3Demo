@@ -39,6 +39,7 @@ Alternativ lässt sich die gebündelte Seite direkt mit `npm run build` erzeugen
 - `7` zeigt den Alpenblick, `8` die Holzbrücke und `9` die Wasserfälle. Der Handelsweg ist über die Ortsauswahl oben links erreichbar.
 - `B` zeigt die Bergtäler, `H` den Bahnhof und `T` folgt der Dampflok. Zwischen den Fahrten führt `T` zum Bahnhof.
 - `M` schaltet den Ton ein oder aus
+- `G` oder der Knopf mit dem Wanderer startet den Spaziergang in Ich-Perspektive: `WASD` zum Gehen, Maus zum Umsehen, `Umschalt` zum Rennen, `N` für Tag und Nacht. `Esc` führt zurück zur Dorfansicht.
 
 Der Ton startet beim ersten Klick oder Tastendruck im Spiel. Neben Wasser, Mühlen, Wald, Schritten und Axtschlägen hört man in der Nähe der Bahn die Dampfstöße, das Rollen der Wagen und die Lokpfeife.
 

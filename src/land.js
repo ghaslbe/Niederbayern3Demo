@@ -100,6 +100,7 @@ export function details(){
    const a=r(.18,.86)
    for(let j=0;j<4;j++){
     const px=x+r(-.71,.71),pz=z+r(-.56,.56),y=height(px,pz),s=a*r(.38,1.18)*(px>-6.7&&px<2.1&&pz>4.5&&pz<8 ? .18 : 1)
+    if(track(px,pz)<1.07+s)continue
     shade(px,pz,s*1.84,s*1.63,.88)
     lump(px,y+.09*s,pz,s,s*.82,s*.75,tint(0x85817c))
     if(rand()<.6)lump(px,y+.56*s,pz,s*.82,s*.284,s*.6,tint(0x6a7c33))
@@ -203,7 +204,7 @@ export function forest(){
    trees.push([x,z,scale])
   }
  }
- for(const [x,z,s] of [[5.77,-5.7,.74],[8.74,2.4,.51],[-5.66,-6.8,.72],[-2.1,-7.12,1.04],[3.6,-7.21,1.13],[.3,-8.22,.81],[-13.4,3.8,.52],[-25.9,4.14,.54],[13.3,-12.7,.68],[-1.88,21.5,.68]])trees.push([x,z,s])
+ for(const [x,z,s] of [[5.77,-5.7,.74],[8.74,2.4,.51],[-5.66,-6.8,.72],[-2.1,-7.12,1.04],[3.6,-7.21,1.13],[-13.4,3.8,.52],[-25.9,4.14,.54],[-1.88,21.5,.68]])trees.push([x,z,s])
  // Lower detail for the outer woodland, with gaps for meadows and rock outcrops.
  const farGeo=spruce(true),outerTrees=[]
  for(let i=-24;i<=24;i++)for(let j=-24;j<=24;j++){
@@ -230,9 +231,11 @@ export function forest(){
  // The trunk batch covers all trees and the two foliage batches split at the detail boundary.
  const matrix=new T.Matrix4(),oldScales=[],original=meshes.map(m=>m.instanceMatrix.clone())
  let previous=[]
- const clearView=({az,tilt,x:cx,z:cz})=>{
-  if([az,tilt,cx,cz].every((v,k)=>Math.abs(v-previous[k])<.0005))return false
-  previous=[az,tilt,cx,cz]
+ // Without a view every tree returns to full height, for walking among them.
+ const clearView=view=>{
+  const {az,tilt,x:cx,z:cz}=view??{az:0,tilt:PI/2,x:0,z:0}
+  if(view&&[az,tilt,cx,cz].every((v,k)=>Math.abs(v-previous[k])<.0005))return false
+  previous=view?[az,tilt,cx,cz]:[]
   const dx=sin(az),dz=cos(az),cameraGround=height(cx,cz)
   let changed=false
   allTrees.forEach(([x,z,s,y],i)=>{
@@ -249,6 +252,7 @@ export function forest(){
     const cap=Math.max(.12,Math.min(1,(allowance-y)/(6.9*s)))
     scale=Math.min(scale,1-(1-cap)*smooth((along-2)/3.3))
    }
+   if(!view)scale=1
    if(Math.abs((oldScales[i]??1)-scale)<.001)return
    changed=true;oldScales[i]=scale
    meshes.forEach((mesh,j)=>{

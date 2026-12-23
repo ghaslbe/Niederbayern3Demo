@@ -3,12 +3,14 @@ import {doorLeaf,scene,V,PI,TAU,r,pick,tint,sin,cos,group,put,ball,box,soft,lump
 import {sites} from './map.js'
 import {roof,gable,windowFrame,masonry,oak,edge,dark,brass,iron} from './house.js'
 import {barrel} from './yard.js'
+import {innDetails} from './ornaments.js'
+import {farmDetails,windmillDetails} from './farm-school.js'
 
 const slate=[0x627885,0x405765,0x354854,0x536b72,0x485a69]
 const red=[0xbf6039,0xc45c35,0xd66f38,0xa4462b,0xcd6537]
 const moss=[0x65744a,0x475845,0x795b36,0x807045,0x78623e]
 
-function door(index,x,z,color){
+export function door(index,x,z,color){
  group(x,0,z,0,()=>{
   box(0,1.22,0,1.58,2.44,.15,0x211410)
   for(const s of [-1,1])box(.738*s,1.22,.11,.15,2.44,.26,oak)
@@ -23,7 +25,7 @@ function door(index,x,z,color){
   shade(0,.4,1.62,1.05)
  })
 }
-function planters(x,y,z){
+export function planters(x,y,z){
  box(x,y,z,1.58,.26,.38,oak)
  for(let i=0;i<19;i++){
   const u=x+r(-.71,.71),v=y+r(.14,.28)
@@ -101,6 +103,7 @@ function farm(){
   for(let s of [-1,1])hoop(x,.54+s*.27,z,.495,.035,oak,PI/2,0,0,wood)
   lump(x,1.066,z,.51,.28,.51,0xefbc56,wood);shade(x,z,.9)
  }
+ farmDetails()
 }
 function inn(){
  timberHome(true)
@@ -148,6 +151,7 @@ function inn(){
   })
   barrel(4.62*s,2.47);barrel(4.57*s,1.56)
  }
+ innDetails(slate)
 }
 function mill(){
  shade(0,0,3.99,3.91,.96)
@@ -178,6 +182,7 @@ function mill(){
    shade(x,z,.62)
   }
  }
+ windmillDetails()
 }
 function sails(){
  // Build the four wings in hub coordinates so they rotate as one assembly.
