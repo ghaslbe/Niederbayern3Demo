@@ -105,6 +105,8 @@ Der Ton startet beim ersten Klick oder Tastendruck im Spiel. Neben Wasser, Mühl
 
 GitHub Pages liefert die `index.html` aus dem Repository aus. Nach Änderungen am Code zuerst `npm run build` ausführen und die neue `index.html` mit einchecken.
 
+Unten links im Spiel steht die Version. Die Nummer kommt aus `package.json` und wird dort von Hand erhöht. Datum und das sechsstellige Kürzel setzt der Build ein, das Kürzel ändert sich mit jeder Änderung am Spiel.
+
 ## Tests
 
 ```sh
