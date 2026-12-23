@@ -27,7 +27,7 @@ nav,footer{bottom:var(--pad)}
 nav{right:var(--pad);gap:14px}
 .bar{display:flex;align-items:center;border-radius:25px;overflow:hidden}
 .bar i,footer i{display:block;width:1px;height:19px;background:#d5b37366}
-footer{gap:10px;font:500 13px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:.25px;height:46px;color:#ffefcf}
+footer{gap:10px;font:500 13px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:.25px;height:46px;color:#ffefcf;pointer-events:none}
 footer i{margin:0 6px;background:#ffedc983}footer svg{color:var(--gold);filter:drop-shadow(0 1px 2px #000)}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#18211b;z-index:5;color:var(--gold);font-size:20px;text-align:center;padding:32px}
 #loading[hidden],.night #moon,body:not(.night) #sun{display:none}
@@ -41,7 +41,8 @@ footer i{margin:0 6px;background:#ffedc983}footer svg{color:var(--gold);filter:d
 #places button{display:block;text-align:left;width:100%;padding:0 12px;border-radius:6px;font:17px Georgia,serif}
 @media(min-width:1320px){footer:before{content:'WASD zum Bewegen';padding-right:17px;margin-right:6px;border-right:1px solid #ffedc983}}
 #move[aria-pressed=true]{color:#241b0b;background:var(--gold)}
-#places{max-height:calc(100dvh - 138px);overflow:auto}
+/* Leave a full control row and matching gaps above the footer and below the header. */
+#places{max-height:calc(100dvh - 100% - 2 * var(--pad) - 2 * 13px - 46px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:380px){nav{gap:7px}button{width:39px;height:40px}}
 #sound[aria-pressed="true"] .off,#sound[aria-pressed="false"] .on{display:none}
 @media(min-width:671px) and (max-width:1090px){footer{display:none}}

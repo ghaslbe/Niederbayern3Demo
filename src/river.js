@@ -2,6 +2,7 @@ import * as T from 'three'
 import {doorLeaf,scene,C,V,PI,TAU,r,rand,pick,abs,sin,cos,hypot,smooth,noise,tint,texture,pixels,flush,put,ball,flat,shade,group,rod,beam,box,soft,lump,hoop,rock,metal,cyl,wood} from './core.js'
 import {stream,width,height,track,sites,crossing,riverAxis,riverWidth,riverBank,waterLevel,falls,source,tributaries,brookX,brookWidth,brookLevel,brookBank} from './map.js'
 import {nearCastleRoad} from './castle-routes.js'
+import {boulder} from './rocks.js'
 import {roof,gable,windowFrame,masonry,oak,edge,dark,brass,iron} from './house.js'
 import {barrel} from './yard.js'
 import {watermillDetails} from './farm-school.js'
@@ -261,7 +262,7 @@ function banks(){
  for(const b of tributaries)for(let i=0;i<470;i++){
   const z=r(b.start+14,b.end-2),x=brookX(b,z)+pick([-1,1])*(brookWidth(b,z)+r(-.36,.62))
   const w=r(.14,.83)
-  lump(x,height(x,z),z,w,w*r(.46,1.08),w*.74,tint(0x83827d))
+  boulder(x,height(x,z),z,w,w*r(.46,1.08),w*.74,tint(0x83827d),true)
  }
  for(let i=0;i<2570;i++){
   const broad=i<1500,s=pick([-1,1]),d=r(-.48,.78)
@@ -271,7 +272,7 @@ function banks(){
   if(track(x,z)<2.5||broad&&(abs(x-stream(z))<width(z)||brookBank(x,z)<.4))continue
   // Bury boulders that would otherwise poke through the castle bridge.
   const y=height(x,z)-(nearCastleRoad(x,z)?5:0),w=r(.13,broad?.89:1.55)
-  lump(x,y,z,w,w*r(.48,1.18),w*.81,tint(pick([0x827b71,0x93938b,0x565c60])))
+  boulder(x,y,z,w,w*r(.48,1.18),w*.81,tint(pick([0x827b71,0x93938b,0x565c60])),d<.3)
   if(broad&&i%5===0)for(let k=0;k<8;k++){
    const h=r(.42,1.16)
    put(ball,flat,x+r(-.32,.32),y+.38*h,z+r(-.29,.29),.052,h*.71,.058,tint(0x9ca747),r(-.36,.36),0,r(-.46,.46))
@@ -291,7 +292,7 @@ export function river(){
    }
   }else{
    const a=r(.09,.49)
-   lump(x,y,z,a,a*r(.41,.94),a*.92,tint(pick([0x969184,0x656861,0x95836a])))
+   boulder(x,y,z,a,a*r(.41,.94),a*.92,tint(pick([0x969184,0x656861,0x95836a])),true)
    shade(x,z,a*1.72)
   }
  }

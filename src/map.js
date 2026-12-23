@@ -1,4 +1,5 @@
 import {grade} from './castle-routes.js'
+import {northPeak} from './north.js'
 import {lanes,yards,plateau,endLane,toWorld} from './foehrenau-plan.js'
 import {abs,hypot,sin,cos,smooth,noise} from './math.js'
 export const sites=[
@@ -243,10 +244,12 @@ export function height(x,z){
  if(z> -20)return terrain(x,z)
  const clearance=railClearance(x,z)
  const bed=x>60?plateau(x,z,terrain(x,z)):terrain(x,z)
- if(clearance>36)return bed
- if(bank(x,z)<.2)return bed
- const blend=smooth((clearance-.7)/(z<railZ(x)?35:13))
- return bed+(railHeight(x)-bed)*(1-blend)*smooth((bank(x,z)-.2)/2.3)
+ let y=bed
+ if(clearance<=36&&bank(x,z)>=.2){
+  const blend=smooth((clearance-.7)/(z<railZ(x)?35:13))
+  y+=(railHeight(x)-bed)*(1-blend)*smooth((bank(x,z)-.2)/2.3)
+ }
+ return z< -91&&x< -38&&x> -208?grade(x,z,northPeak(x,z,y)):y
 }
 function terrain(x,z){
  const shore=bank(x,z)

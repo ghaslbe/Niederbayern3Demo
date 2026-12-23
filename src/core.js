@@ -19,7 +19,7 @@ export function pixels(w,h,paint){
  const ctx=canvas(w,h), data=ctx.createImageData(w,h)
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const c=paint(x/w,y/h,x,y),i=(x+y*w)*4
-  data.data[i]=c[0];data.data[i+1]=c[1];data.data[i+2]=c[2];data.data[i+3]=255
+  data.data[i]=c[0];data.data[i+1]=c[1];data.data[i+2]=c[2];data.data[i+3]=c[3]??255
  }
  ctx.putImageData(data,0,0);return ctx
 }
@@ -80,9 +80,10 @@ export const doors=[]
 // A second house of the same kind gets door leaves of its own.
 let copy=null
 export function replica(index,fn){const saved=copy;copy=index;fn();copy=saved}
+export const worldPoint=(x,z)=>V(x,0,z).applyMatrix4(origin)
 // Height of the ground below a point of the current group, relative to it.
 export function rise(u,v,height){
- const p=V(u,0,v).applyMatrix4(origin)
+ const p=worldPoint(u,v)
  return Math.max(0,height(p.x,p.z)-origin.elements[13])
 }
 export function doorLeaf(index,hinge,depth,build){
@@ -137,7 +138,7 @@ let shadows=canvas(3072)
 const density=3072/terrainSize
 shadows.translate(1536,1536);shadows.scale(density,density)
 export function shade(x,z,w,d=w,alpha=.72){
- const p=V(x,0,z).applyMatrix4(origin),v=V(1,0,0).transformDirection(origin)
+ const p=worldPoint(x,z),v=V(1,0,0).transformDirection(origin)
  shadows.save();shadows.translate(p.x,p.z);shadows.rotate(Math.atan2(v.z,v.x));shadows.scale(w,d)
  const grad=shadows.createRadialGradient(0,0,.03,0,0,1)
  grad.addColorStop(0,'rgba(24,12,8,'+alpha+')');grad.addColorStop(.52,'rgba(24,12,8,'+alpha*.52+')');grad.addColorStop(1,'rgba(24,12,8,0)')

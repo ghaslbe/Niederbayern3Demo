@@ -9,7 +9,8 @@ import {timberHome,farm,inn,mill,sails,wheat} from './village.js'
 import {church,school,sign} from './church-school.js'
 import {stationHouse,nameBoard} from './railway.js'
 import {hut,platform,signpost,parkBench,lamppost,well} from './wayside.js'
-import {cow,haystack,flowerBox} from './farm-school.js'
+import {pasture} from './cattle.js'
+import {haystack,flowerBox} from './farm-school.js'
 
 export const trees=[[-26,1],[-9,9.5],[9,2.5],[26,2],[40,1],[-41,2],[-41,17],[-22,34],[-24,20.5],[-9,21],[7.5,21.5],[24,20.5],[24,33],[40,17],[41,34],[-4.5,42],[17,44],[-30,34],[-40,31],[21,38]].map(p=>toWorld(...p))
 
@@ -61,7 +62,7 @@ export function foehrenau(){
     for(const [u,v,a] of [[-3.2,20.6,2.4],[2.5,9.3,-PI/2],[-26,19.6,PI],[9.5,19.4,PI]])group(u,0,v,a,parkBench)
     for(const [u,v] of [[-35,1],[-12,1],[12,-1],[27,1],[34,-1]])group(u,0,crossLane(u)+2*v,v>0?PI:0,lamppost)
     for(const v of [8,26,38])group(mainLane(v)+2,0,v,-PI/2,lamppost)
-    group(-27,0,1,.5,cow);group(-29.5,0,-1.5,2.4,cow);group(-31,0,2,0,()=>haystack(1));group(24,0,42,.4,()=>haystack(.85))
+    pasture(-27.6,.1,2.35,1.2,2);group(-31,0,2,0,()=>haystack(1));group(24,0,42,.4,()=>haystack(.85))
    })
    flush()
    const {x,z,turn}=plots[2]

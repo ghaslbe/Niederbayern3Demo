@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {pad,rear,takeOffAt,padHeight,launch,glide,updraft,touchdown,brink,thermals,slope,escapes} from '../src/flight.js'
 import {height} from '../src/map.js'
+import {northPad,windX,ridgeLift} from '../src/north.js'
+import {castle} from '../src/castle-routes.js'
 
 const ground=(x,z)=>padHeight(x,z)??height(x,z)
 const away=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
@@ -19,6 +21,31 @@ test('the glider reaches the village from the ramp',()=>{
  const {s,gap,arrived}=follow([[-88,310],[-108,285],[-110,240],[-90,185],[-36,100],[0,28]])
  assert.ok(arrived,'came down at '+[s.x,s.y,s.z].map(n=>n.toFixed(0)))
  assert.ok(gap>2,'clearance '+gap.toFixed(1))
+})
+test('the north ramp and winding updraft lead to the gate of Falkenstein',()=>{
+ const {x,y,front,back,az,stairs,foot}=northPad
+ let last=height(foot-.5,stairs)
+ for(let u=foot;u<x;u+=.25){
+  const here=ground(u,stairs)
+  assert.ok(Math.abs(here-last)<.6)
+  last=here
+ }
+ assert.equal(takeOffAt(x,back+2,x,back+2.2),null)
+ assert.equal(takeOffAt(x,front-.45,x,front-.2),az)
+ assert.ok(brink(x,front-.5,az,ground))
+ assert.ok(windX(40)>20&&windX(225)<-100)
+ assert.ok(ridgeLift(windX(40),40)>3&&ridgeLift(x,40)===0)
+ // Steer only, with the same limited bank and speed as the player.
+ const goal=castle.z-13
+ for(const dt of [1/60,1/20]){
+  const s=launch(x,y+.7,front+.4,az)
+  while(s.z<goal&&s.air<80&&!s.landed){
+   const desired=Math.atan2(s.x-windX(s.z+13),-13)
+   glide(s,dt,{turn:2.2*away(desired,s.az),dive:s.air<2?1:0},ground)
+   if(s.air>1)assert.ok(s.y>ground(s.x,s.z)+5)
+  }
+  assert.ok(!s.landed&&Math.hypot(s.x-castle.x,s.z-goal)<6)
+ }
 })
 test('the terrace behind the castle leads to both villages',()=>{
  const valley=[[0,366],[27,346],[40,322],[37,290],[42,240],[44,200]]

@@ -3,6 +3,7 @@ import {C,V,PI,TAU,sin,cos,group,box,soft,cyl,rod,flush,canvas,texture,wood,meta
 import {orbAt} from './furniture.js'
 import {height} from './map.js'
 import {thermals} from './flight.js'
+import {windX,northPad,windRoute} from './north.js'
 
 const span=7.2,chord=2.5,high=4.5,ribs=28,along=9
 function lozenges(){
@@ -58,6 +59,39 @@ function pilot(){
  root.add(torso)
  return {root,torso,legs}
 }
+// A trail of rising seeds and shallow chevrons just below flying height.
+// Only the pilot setting out from the northern summit sees this guide.
+function windGuide(scene,glow){
+ const root=new T.Group(),arrows=new T.Group(),geometry=new T.BufferGeometry()
+ const points=[]
+ for(const s of [-1,1])points.push(0,.35,1.5, 2.45*s,-.2,-1, 2.45*s,-.2,-.18, 0,.35,1.5, 0,.35,2.4, 2.45*s,-.2,-.18)
+ geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ const paint=new T.MeshBasicMaterial({color:0x55ffe0,transparent:true,opacity:.84,side:T.DoubleSide,depthWrite:false})
+ const trail=[]
+ for(let z=northPad.front+12;z<windRoute.at(-1)[1];z+=14){
+  const x=windX(z),a=Math.atan2(windX(z+1)-windX(z-1),2)
+  const arrow=new T.Mesh(geometry,paint);arrow.position.set(x,0,z);arrow.rotation.y=a
+  arrows.add(arrow);trail.push({x,z,a,arrow})
+ }
+ const seeds=24,positions=new T.BufferAttribute(new Float32Array(trail.length*seeds*3),3)
+ const dots=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({map:glow,size:.6,color:0x5affea,transparent:true,opacity:.8,depthWrite:false}))
+ dots.geometry.setAttribute('position',positions);dots.frustumCulled=false
+ root.add(arrows,dots);root.visible=false;scene.add(root)
+ return {root,update(s,t){
+  root.visible=!!s.north
+  if(!root.visible)return
+  root.position.y=s.y
+  trail.forEach(({x,z,a,arrow},k)=>{
+   const distance=Math.hypot(s.x-x,s.z-z)
+   arrow.visible=distance>5&&distance<125
+   for(let i=0;i<seeds;i++){
+    const u=(i*.618+t*.12+k*.37)%1,side=(i%2?1:-1)*(6+2*sin(12*u+i)),along=7*cos(i*4.4+t*.6)
+    positions.setXYZ(k*seeds+i,x+side*cos(a)+along*sin(a),u*19-10,z-side*sin(a)+along*cos(a))
+   }
+  })
+  positions.needsUpdate=true
+ }}
+}
 export function glider(scene){
  const root=new T.Group(),sail=canopy(),{root:body,torso,legs}=pilot(),hung=new T.Group()
  root.rotation.order='YXZ';hung.add(sail.mesh,sail.lines);root.add(body,hung);root.visible=false;scene.add(root)
@@ -67,11 +101,12 @@ export function glider(scene){
  // Drifting seeds show where warm air rises.
  const seeds=46,motes=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({map:glow,color:0xfff1c0,size:.62,transparent:true,opacity:.75,depthWrite:false}))
  const place=new Float32Array(thermals.length*seeds*3);motes.geometry.setAttribute('position',new T.BufferAttribute(place,3));motes.frustumCulled=false;motes.visible=false;scene.add(motes)
- const feet=thermals.map(([x,z])=>height(x,z)),normal=V(0,1,0)
+ const feet=thermals.map(([x,z])=>height(x,z)),normal=V(0,1,0),guide=windGuide(scene,glow)
  let open=0
  return {
-  show(on){root.visible=shade.visible=motes.visible=on;if(on)open=0},
+  show(on){root.visible=shade.visible=motes.visible=on;guide.root.visible=false;if(on)open=0},
   pose(s,t,dt,ground){
+   guide.update(s,t)
    open+=(1-open)*(1-Math.exp(-dt*5));sail.shape(t,1+Math.max(0,s.nose))
    root.position.set(s.x,s.y,s.z);root.rotation.set(-.2*s.nose,s.az,s.bank*.85)
    hung.scale.set(.25+.75*open,.55+.45*open,open)

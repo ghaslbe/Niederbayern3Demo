@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {boulder} from './rocks.js'
+import {meadowDistance} from './land.js'
 import {living,scene,C,PI,TAU,sin,cos,r,pick,tint,hypot,smooth,noise,undisturbed,group,put,ball,box,soft,lump,rod,beam,cyl,hoop,log,cone,wood,rock,metal,lit,flat,bark} from './core.js'
 import {height,bank,brookBank,falls,stream,width} from './map.js'
 import {lake,shore} from './castle-routes.js'
@@ -7,7 +9,8 @@ import {hamlets,meadowAt,cultivated,relief} from './hamlets.js'
 import {blooms,leaf,white,blue} from './ornaments.js'
 import {trees} from './foehrenau.js'
 import {pierce} from './craters.js'
-import {cow,haystack,flowerBox,hen} from './farm-school.js'
+import {pasture} from './cattle.js'
+import {haystack,flowerBox,hen} from './farm-school.js'
 
 // Everything here belongs to a site; heights follow the slope below each piece.
 let site
@@ -21,6 +24,8 @@ function fence(points){
    box(u,y+.5,v,.13,1.3,.13,tint(oak));for(const h of [.45,.92])beam([u,y+h,v],[U,Y+h,W],.09,tint(edge))
   }
  }
+ const [u,v]=points.at(-1)
+ if(u!==points[0][0]||v!==points[0][1])box(u,ground(u,v)+.5,v,.13,1.3,.13,oak)
 }
 const paddock=(w,d,gap=0)=>fence([[-w+gap,d],[-w,d],[-w,-d],[w,-d],[w,d],[gap?1.2:-w+gap,d]])
 function cottage(w,d,h,colors,{door=0x5a3420,boxes=true,wall=0xfff0cc,timber=false}={}){
@@ -49,7 +54,7 @@ const kinds={
   on(-4.6,2.6,.3,()=>{soft(0,.3,0,1.8,.5,.6,0x7a4c2d);box(0,.54,0,1.6,.02,.44,0x3c8d99,metal);rod([-.9,0,0],[-.9,1.3,0],.08,oak);rod([-.9,1.1,0],[-.4,1,0],.04,oak)})
   on(3.6,3.4,-.2,()=>{soft(0,.74,0,1.7,.08,.75,edge);for(const s of [-1,1]){box(s*.65,.36,0,.12,.74,.6,dark);soft(0,.44,s*.7,1.7,.07,.3,edge)}for(const x of [-.4,.35]){cyl(x,.86,.1,.07,.17,0xb36a24);cyl(x,.96,.1,.072,.03,0xffe6c1,flat)}})
   for(let j=0;j<3;j++)for(let i=0;i<8-j;i++)log([-3.35,ground(-3.6,-1)+.15+j*.25,-1.9+i*.28+j*.14],[-4,ground(-3.6,-1)+.15+j*.25,-1.9+i*.28+j*.14],.13)
-  for(const [u,v,a] of [[-6.5,-1,1],[5.8,-3,2.5]])on(u,v,a,cow)
+  for(const side of [-1,1])pasture(side*5.77,-2.16,.85,1.91,1)
  },
  farm(){
   cottage(8,5.4,3.1,tiles,{door:0x44655a});on(-7,-2,PI/2,()=>cottage(4.6,3.6,2,slates,{boxes:false,timber:true}))
@@ -66,7 +71,18 @@ const kinds={
   paddock(6.4,5.6,4)
  },
  sheep(){paddock(6.4,5.8,4);for(let i=0;i<9;i++)on(r(-5,5),r(-4.6,4.6),r(0,6),sheep);on(4.4,-4,0,()=>{soft(0,.32,0,1.6,.4,.6,oak);for(let i=0;i<8;i++)lump(-.6+i*.17,.56,0,.18,.1,.25,tint(0xe0b04d),wood)})},
- cows(){paddock(6.6,5.8,4);for(const [u,v,a] of [[-3,1.5,.4],[2.2,-2.4,2.2],[3.4,2.8,4],[-2,-3.4,5.4]])on(u,v,a,cow);on(-4.8,-4,0,()=>{soft(0,.3,0,1.9,.55,.8,0x9b9389,rock);box(0,.585,0,1.6,.02,.55,0x3c8d99,metal)})},
+ cows(){
+  paddock(6.6,5.8,4);pasture(0,0,4.23,3.32,4)
+  on(-4.8,-4,0,()=>{
+   soft(0,.26,0,1.9,.55,.8,0x9b9389,rock);box(0,.55,0,1.72,.02,.65,0x3c8d99,metal)
+   for(const side of [-1,1]){
+    box(0,.54,side*.36,1.9,.18,.1,0xc0ad95,rock)
+    box(side*.9,.54,0,.1,.18,.72,0xc0ad95,rock)
+   }
+   rod([-.78,.5,-.35],[-.78,.91,-.35],.04,iron,metal)
+   rod([-.78,.91,-.35],[-.78,.91,0],.04,iron,metal)
+  })
+ },
  hay(){for(let i=0;i<8;i++)on(-4.5+(i%4)*3+r(-.4,.4),-1.8+Math.floor(i/4)*3.6+r(-.4,.4),r(0,3),()=>haystack(r(.65,.95)));on(0,4.6,.3,()=>{for(const s of [-1,1])beam([s*1.6,0,0],[s*1.6,1.8,0],.09,oak);for(let i=0;i<4;i++){rod([-1.7,.5+i*.4,0],[1.7,.5+i*.4,0],.03,oak);for(let k=0;k<9;k++)lump(-1.5+k*.37,.44+i*.4,0,.23,.18,.16,tint(0xd2b456),wood)}})},
  orchard(){for(let i=0;i<3;i++)for(let j=0;j<3;j++)on((i-1)*3.8+r(-.4,.4),(j-1)*3.4+r(-.4,.4),r(0,6),fruitTree);on(1.9,1.7,0,()=>{for(const s of [-1,1])beam([s*.2,0,.5],[s*.13,2.1,0],.05,edge);for(let i=1;i<7;i++)rod([-.18,i*.3,.5-i*.07],[.18,i*.3,.5-i*.07],.02,oak);cyl(.8,.16,.3,.22,.3,edge);for(let i=0;i<6;i++)put(ball,flat,.8+.1*cos(i*2),.34,.3+.1*sin(i*2),.08,.08,.08,0xd13a28)});paddock(6.2,5.6,4)},
  chapel(){
@@ -97,6 +113,26 @@ function bladeClump(){
  const p=[],c=[];for(let i=0;i<11;i++){const a=i*2.4,b=a+1.3,d=.17*Math.sqrt(i/11),x=d*cos(a),z=d*sin(a),h=.32+.3*((i*5)%7)/7;p.push(x-.018*cos(b),-.05,z-.018*sin(b),x+.018*cos(b),-.05,z+.018*sin(b),x+.17*cos(a),h,z+.17*sin(a));c.push(.3,.3,.28,.36,.38,.32,1.15,1.15,1)}
  return mesh(p,c)
 }
+// Bent blades with a few pale seed heads among the shorter village grasses.
+function oatGrass(){
+ const p=[],c=[]
+ function blade(a,b,d,tone){
+  p.push(...a,...b,...d)
+  c.push(...tone,...tone,...tone)
+ }
+ for(let i=0;i<9;i++){
+  const a=i*2.4,x=cos(a),z=sin(a),h=.23+.17*noise(i,9)
+  const base=[x*.06,-.035,z*.06],bend=[x*.12,h*.7,z*.12]
+  const tip=[x*.24,h,z*.24],left=[base[0]-.028*z,0,base[2]+.028*x]
+  blade(base,left,bend,[.35,.43,.28])
+  blade(bend,left,tip,[.88,.97,.69])
+  if(i%3)continue
+  const ear=[x*.16,h+.13,z*.16]
+  blade(base,[x*.06+.018*z,0,z*.06-.018*x],ear,[.95,.89,.58])
+  blade(ear,[ear[0]+.043*z,ear[1]+.045,ear[2]-.043*x],[x*.21,h+.26,z*.21],[1.68,1.35,.89])
+ }
+ return mesh(p,c)
+}
 function flowerClump(){
  // White heads take their colour from each instance; stems are nearly black-green.
  const p=[],c=[];for(let i=0;i<8;i++){const a=i*2.4,d=.36*Math.sqrt(i/8),x=d*cos(a),z=d*sin(a),h=.18+.2*((i*3)%5)/5,w=.055
@@ -116,7 +152,15 @@ export function countryside(){
    group(h.x,site.y,h.z,site.a,()=>kinds[h.kind]?kinds[h.kind]():kinds.field(h.kind))
   }
   // Loose rocks with moss, fallen trunks and ferny undergrowth.
-  strew(1500,[205,-170,330],(x,z,y)=>{if(relief(x,z,1)>1.7)return;const s=r(.16,.62)*(y>26?1.7:1),c=tint(pick([0x85817c,0x93938b,0x756f69]));lump(x,y+.1*s,z,s,s*r(.6,1),s*.8,c);if(s>.4){lump(x+s*.7,y,z+s*.3,s*.5,s*.4,s*.45,c);if(y<26)lump(x,y+s*.68,z,s*.72,s*.22,s*.58,tint(0x6a7c33))}})
+  strew(1500,[205,-170,330],(x,z,y)=>{
+   if(relief(x,z,1)>1.7)return
+   const s=r(.16,.62)*(y>26?1.7:1),c=tint(pick([0x85817c,0x93938b,0x756f69]))
+   boulder(x,y+.1*s,z,s,s*r(.6,1),s*.8,c)
+   if(s>.4){
+    boulder(x+s*.7,height(x+s*.7,z+s*.3),z+s*.3,s*.5,s*.4,s*.45,c)
+    if(y<26)boulder(x-s*.56,height(x-s*.56,z),z,s*.52,s*.38,s*.43,tint(0x858769))
+   }
+  })
   strew(330,[170,-150,215],(x,z,y)=>{if(y>28)return;const a=r(0,PI),l=r(.8,1.8),w=r(.12,.24),at=s=>[x+s*l*cos(a),height(x+s*l*cos(a),z+s*l*sin(a))+w*.7,z+s*l*sin(a)];log(at(-1),at(1),w);for(let k=0;k<4;k++){const q=at(r(-.8,.8));lump(q[0],q[1]+w*.85,q[2],.16,.045,.12,tint(0x74873a))}})
   // Crosses mark a few reachable summits.
   for(const [cx,cz] of [[18,284],[86,363],[-181,337],[122,247]]){
@@ -153,6 +197,22 @@ export function undergrowth(){
   for(const [x,z] of trees){
    const s=r(.9,1.35),y=height(x,z);add('t',crown,leafy,x,y-.1,z,s,s*r(.95,1.2),tint(pick([0x6f8f35,0x86973a,0xd0a02f,0xc9762a]),.85,1.12))
    rod([x,y-.4,z],[x,y+2.7*s,z],.15*s,0x5b4231,bark)
+  }
+  const oats=oatGrass()
+  // Keep the grazing area short, with flowering tufts around its edges.
+  for(const field of hamlets)if(field.kind==='cows')for(let i=0;i<950;i++){
+   const a=r(0,TAU),d=5.6*Math.sqrt(r(0,1)),x=field.x+d*cos(a),z=field.z+d*sin(a)
+   const s=r(.36,.79),y=height(x,z)
+   add('g',clump,plain,x,y,z,s,s*(.42+.5*noise(x,z)),tint(pick([0x86a03c,0x9eab45,0x789037])))
+   if(d>4.5&&i%13===0)add('f',flower,plain,x,y,z,.58,.68,0xffefbd)
+  }
+  for(let i=0;i<23000;i++){
+   const x=r(-116,116),z=r(-116,116),d=meadowDistance(x,z)
+   const weight=smooth((d-32)/26)*(1-smooth((d-70)/42))
+   const patch=noise(x*.21,z*.21)
+   if(r(0,1)>=weight*(.25+patch)||!meadowAt(x,z,.35)||cultivated(x,z))continue
+   const s=r(.66,1.24)
+   add('o',oats,plain,x,height(x,z),z,s,s*(.63+.6*patch),tint(pick([0x829444,0x899137,0xa2a248,0x759039])))
   }
   for(const {geo,mat,items} of tiles.values()){
    const m=new T.InstancedMesh(geo,mat,items.length);items.forEach(([a,c],i)=>{m.setMatrixAt(i,a);m.setColorAt(i,c)});m.computeBoundingSphere();scene.add(m)

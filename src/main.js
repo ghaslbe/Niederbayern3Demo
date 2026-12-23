@@ -1,5 +1,5 @@
 import {railway} from './railway.js'
-import {highlands} from './highlands.js'
+import {highlands,cliffDetails} from './highlands.js'
 import * as T from 'three'
 import {scene,V,C,PI,TAU,sin,cos,r,canvas,texture,flush} from './core.js'
 import {castle,lake} from './castle-routes.js'
@@ -12,12 +12,15 @@ import {audioController} from './audio.js'
 import {stroll} from './stroll.js'
 import {wayside,wildlife} from './wayside.js'
 import {countryside,undergrowth} from './countryside.js'
+import {cattle} from './cattle.js'
+import {hamlets} from './hamlets.js'
+import {northPad} from './north.js'
 import {river} from './river.js'
 import {foehrenau} from './foehrenau.js'
 import {halt,level,toWorld,plots} from './foehrenau-plan.js'
 import {house} from './house.js'
 import {yard} from './yard.js'
-import {details,ground,forest} from './land.js'
+import {details,forest} from './land.js'
 
 const el=id=>document.getElementById(id)
 function start(){
@@ -43,19 +46,19 @@ function start(){
  scene.add(sky,sun)
  house();yard();civicBuildings()
  const rotor=village(),animateRiver=river(),{clearView,farGeo,spruceMat}=forest()
- wayside();details();mountainCastles();countryside();undergrowth();flush()
+ wayside();details();mountainCastles();countryside();undergrowth();cliffDetails();flush()
  const rotors=[rotor,foehrenau()]
  const animateLife=wildlife()
  const soft=canvas(128),halo=soft.createRadialGradient(64,64,0,64,64,64)
  halo.addColorStop(0,'#fff');halo.addColorStop(.26,'#ffffff8a');halo.addColorStop(1,'#ffffff00')
  soft.fillStyle=halo;soft.fillRect(0,0,128,128)
- const map=texture(soft)
+ const map=texture(soft),graze=cattle(map)
  function sprite(x,y,z,size,color,opacity,add=false){
   const item=new T.Sprite(new T.SpriteMaterial({map,color,transparent:true,opacity,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}))
   item.position.set(x,y,z);item.scale.setScalar(size);scene.add(item);return item
  }
  const runTrain=railway(sprite)
- ground();highlands(farGeo,spruceMat)
+ highlands(farGeo,spruceMat)
  const lights=[]
  for(let [x,y,z] of [[.72,2,2.94],[-2.87,1.63,3.54],[-4.97,1.67,0],[-2.72,1.6,-2.52],[1.35,1.6,-2.52]]){
   const light=new T.PointLight(0xff8a26,1,4.7,1.8)
@@ -87,6 +90,9 @@ function start(){
  const neighbour={name:'Föhrenau',x:villageX,z:villageZ,y:level+1.5,az:halt.turn-.32,tilt:.72,size:64}
  const engine={name:'Dampflok',x:0,z:0,y:2,az:PI-.32,tilt:.57,size:14}
  let train=runTrain(0)
+ const field=hamlets.find(h=>h.kind==='cows')
+ const pasture={name:'Kuhweide',x:field.x,z:field.z,y:height(field.x,field.z)+.9,az:PI-.25,tilt:.47,size:8.8}
+ const summit={name:'Nordberg',x:northPad.x,z:northPad.front,y:39,az:-.62,tilt:.49,size:97}
  const views=[
   {name:'Alpenblick',x:-14,z:218,y:31,az:PI-.115,tilt:.29,size:347},
   {name:'Holzbrücke',...crossing,y:1.55,az:2.22,tilt:.49,size:26},
@@ -97,7 +103,7 @@ function start(){
   {name:'Handelsweg',x:-119,z:-40,y:8,az:-1.93,tilt:.49,size:102},
   {name:'Falkensteintreppe',x:-87,z:330,y:38,az:-2.42,tilt:.84,size:78},
   {name:'Talweg nach Falkenstein',x:-94,z:250,y:17,az:-1.6,tilt:.94,size:154},
-  neighbour
+  neighbour,pasture,summit
  ]
  let landscape=null
  const viewZoom=site=>span/site.size*Math.min(1,innerWidth/innerHeight/(site===views[0] ? .66 : 1.26))
@@ -173,7 +179,7 @@ function start(){
  }
  views.forEach((site,i)=>{
   const button=document.createElement('button')
-  button.textContent=site.name+([' (7)',' (8)',' (9)',' (B)',' (N)',' (J)',' (H)',' (T)','','','',' (V)'][i])
+  button.textContent=site.name+([' (7)',' (8)',' (9)',' (B)',' (N)',' (J)',' (H)',' (T)','','','',' (V)',' (C)',' (I)'][i])
   button.onclick=()=>vista(site)
   menu.append(button)
  })
@@ -235,9 +241,9 @@ function start(){
   sunAway=null
   release();isOverview=false;selected=-1
   label('Spaziergang')
-  promenade.enter(state,ramp===true||ramp==='rear'?ramp:false)
+  promenade.enter(state,ramp)
  }
- el('stroll').onclick=goForAWalk
+ el('stroll').onclick=()=>goForAWalk(landscape===summit?'north':false)
  addEventListener('resize',()=>promenade.resize())
  const traveller=walk.traveller
  const onRoad=()=>traveller.root.visible
@@ -251,7 +257,10 @@ function start(){
  const jumpEast=document.createElement('button')
  jumpEast.textContent='Gleitflug von der Burgterrasse (O)'
  jumpEast.onclick=()=>goForAWalk('rear')
- if(matchMedia('(pointer:fine)').matches)menu.append(jump,jumpEast)
+ const jumpNorth=document.createElement('button')
+ jumpNorth.textContent='Gleitflug vom Nordberg (U)'
+ jumpNorth.onclick=()=>goForAWalk('north')
+ if(matchMedia('(pointer:fine)').matches)menu.append(jump,jumpEast,jumpNorth)
  // Distance to a projected head-to-boots segment. Keep a minimum target for touch.
  function pickPerson(event){
   const px=innerHeight*camera.zoom/span
@@ -341,7 +350,9 @@ function start(){
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return
   if(promenade.active){promenade.key(e);return}
-  if(e.code==='KeyG'){goForAWalk();return}
+  if(e.code==='KeyG'){goForAWalk(landscape===summit?'north':false);return}
+  if(e.code==='KeyU'){goForAWalk('north');return}
+  if(e.code==='KeyI'){vista(summit);return}
   if(e.code==='KeyO'){goForAWalk('rear');return}
   if(e.code==='KeyP'){goForAWalk(true);return}
   if(/^(Key[WASDQERF]|ShiftLeft|ShiftRight)$/.test(e.code)){keys.add(e.code);return}
@@ -353,6 +364,7 @@ function start(){
   if(e.code==='KeyN'){vista(views[4]);return}
   if(e.code==='KeyJ'){vista(views[5]);return}
   if(e.code==='KeyV'){vista(neighbour);return}
+  if(e.code==='KeyC'){vista(pasture);return}
   if(e.code==='KeyB'){vista(views[3]);return}
   const actions={Escape:overview,'7':()=>vista(views[0]),'8':()=>vista(views[1]),'9':()=>vista(views[2]),'6':findCart.onclick,'1':()=>focus(0),'2':()=>focus(1),'3':()=>focus(2),'4':()=>focus(3),'5':()=>focus(4),'+':()=>zoom(1.16),'=':()=>zoom(1.16),'-':()=>zoom(.86),' ':reset,'0':reset,
    ArrowLeft:()=>rotate(.13,0),ArrowRight:()=>rotate(-.13,0),ArrowUp:()=>rotate(0,.09),ArrowDown:()=>rotate(0,-.09)}
@@ -405,7 +417,7 @@ function start(){
    renderer.shadowMap.needsUpdate=true
    shadowDirty=false;shadowTime=t
   }
-  animateRiver(t);animateLife(t,lightness)
+  animateRiver(t);animateLife(t,lightness);graze(dt)
   rotors.forEach((wings,i)=>wings.rotation.z=.53+i+t*(.23-.03*i))
   const landmark=!isOverview&&sites[selected]?.size?sites[selected]:null
   const aim=(landscape||landmark)?.y??(following?following.root.position.y+.97:

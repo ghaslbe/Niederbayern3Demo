@@ -1,4 +1,5 @@
 import {sin,cos,hypot,smooth} from './math.js'
+import {northPad,ridgeLift} from './north.js'
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 
@@ -7,6 +8,11 @@ export const pad={x:-80,y:56,west:-82,east:-78,north:342.5,south:352,foot:-71.3,
 // The second ramp starts from the terrace behind the castle and faces east.
 export const rear={y:55,z:375.6,half:2,front:-40.1,back:-49.6,foot:-55.2,ground:52,az:-Math.PI/2}
 export function padHeight(x,z){
+ if(z>=northPad.back&&z<=northPad.front){
+  if(Math.abs(x-northPad.x)<=2)return northPad.y
+  if(Math.abs(z-northPad.stairs)<1.1&&x>=northPad.foot&&x<northPad.x-2)
+   return northPad.ground+(northPad.y-northPad.ground)*(x-northPad.foot)/(northPad.x-2-northPad.foot)
+ }
  if(Math.abs(z-rear.z)<=rear.half&&x>=rear.back&&x<=rear.front)return rear.y
  if(Math.abs(z-rear.z)<1.1&&x>rear.foot&&x<rear.back)return rear.ground+(rear.y-rear.ground)*(x-rear.foot)/(rear.back-rear.foot)
  if(x>=pad.west&&x<=pad.east&&z>=pad.north&&z<=pad.south)return pad.y
@@ -16,6 +22,7 @@ export function padHeight(x,z){
 // Direction of take-off for a step from (x,z) over the front edge to (u,v).
 export function takeOffAt(x,z,u,v){
  const y=padHeight(x,z)
+ if(y===northPad.y&&v>northPad.front-.35&&v>z)return northPad.az
  if(y===pad.y&&z<=pad.south&&x<=pad.east&&v<pad.north+.35)return 0
  if(y===rear.y&&x>=rear.back&&z>370&&u>rear.front-.35)return rear.az
  return null
@@ -25,7 +32,7 @@ export const thermals=[[-108,282,12],[-84,204,12],[-26,152,13],[32,96,13],[-4,40
 export function updraft(x,z,above){
  let lift=0
  for(const [u,v,r] of thermals)lift=Math.max(lift,1-smooth((hypot(x-u,z-v)-r*.45)/(r*.55)))
- return 4.6*lift*(1-smooth((above-62)/16))
+ return Math.max(4.6*lift,ridgeLift(x,z))*(1-smooth((above-62)/16))
 }
 export const launch=(x,y,z,az)=>({x,y,z,az,speed:8.5,vy:1.6,bank:0,nose:0,air:0,landed:false})
 export function slope(x,z,ground,e=.7){

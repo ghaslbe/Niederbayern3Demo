@@ -54,7 +54,8 @@ Alternativ lässt sich die gebündelte Seite direkt mit `npm run build` erzeugen
 - `B` zeigt die Bergtäler, `H` den Bahnhof und `T` folgt der Dampflok. Zwischen den Fahrten führt `T` zum Bahnhof.
 - `M` schaltet den Ton ein oder aus
 - `K` zeigt die Dorfkirche, `L` das Schulhaus, `N` Schloss Falkenstein, `J` das Schloss am See und `V` das Nachbardorf Föhrenau
-- `G` oder der Knopf mit dem Wanderer startet den Spaziergang, `P` und `O` den Gleitflug
+- `C` zeigt die Kuhweide am Fluss, `I` den Nordberg
+- `G` oder der Knopf mit dem Wanderer startet den Spaziergang. `P`, `O` und `U` führen zu den drei Absprungrampen.
 
 ### Spaziergang
 
@@ -76,6 +77,8 @@ Schüsse hinterlassen Krater im Boden, Löcher in Wänden und Fontänen im Wasse
 Unterwegs steigen höchstens fünf Zombies in Tracht aus dem Boden. Sie sind langsamer als ein Spaziergänger und schubsen nur, wenn sie einen erwischen. Ein Treffer genügt, dann zerfallen sie zu Moos und Staub, und nach einer Weile taucht anderswo ein neuer auf. In den Häusern ist man vor ihnen sicher.
 
 ### Gleitflug
+
+`U` führt auf den Nordberg. Mit `W` zur Kante gehen und beim Abheben loslassen. Die türkisfarbenen Pfeile zeigen die Kurven der Aufwindstrecke über das Dorf und den Fluss bis nach Falkenstein. Mit `A` und `D` der Spur folgen und über dem Burgtor mit `Esc` landen.
 
 `P` führt auf die Absprungrampe am Schloss Falkenstein. Zu Fuß ist sie über die Treppe neben dem Tor erreichbar. Wer über die Kante läuft, fliegt los. Zum Dorf geht es zuerst links durchs Tal.
 

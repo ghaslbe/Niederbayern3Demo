@@ -1,3 +1,4 @@
+import {pasture} from './cattle.js'
 import * as T from 'three'
 import {rise,living,PI,TAU,sin,cos,r,pick,tint,undisturbed,group,put,ball,box,soft,lump,rod,beam,cyl,hoop,log,shade,wood,rock,metal,lit,flat,cone} from './core.js'
 import {oak,edge,dark,brass,iron,masonry} from './house.js'
@@ -25,25 +26,6 @@ export const hen=living(function(color,comb=1){
  lump(.16,.4,0,.075,.11,.07,color,flat)
  box(.17,.52,0,.09*comb,.07*comb,.03,0xd52f22,flat)
  box(.25,.42,0,.07,.03,.03,0xf0a93c,flat)
-})
-export const cow=living(function(){
- const coat=0xa9552c
- shade(0,0,1.35,.72)
- soft(0,.98,0,1.55,.68,.64,coat,flat)
- for(const [x,y,z,w,h,d] of [[-.35,1.1,.31,.42,.34,.06],[.38,.92,.31,.3,.36,.06],[.1,1.1,-.31,.5,.32,.06],[-.1,1.31,0,.46,.06,.46]])lump(x,y,z,w*.6,h*.6,d,white,flat)
- for(const x of [-.6,.6])for(const z of [-.2,.2]){
-  box(x,.42,z,.15,.62,.15,white,flat);box(x,.06,z,.17,.12,.17,dark,flat)
- }
- beam([.65,1.12,0],[1.02,1.3,0],.34,coat,flat)
- soft(1.2,1.33,0,.46,.3,.3,white,flat);soft(1.44,1.27,0,.13,.22,.25,0xe2a996,flat)
- for(const s of [-1,1]){
-  box(1.05,1.42,s*.23,.09,.09,.2,coat,flat)
-  beam([1.08,1.47,s*.11],[1.13,1.65,s*.2],.045,0xeadfbe,flat)
-  put(ball,flat,1.32,1.41,s*.145,.03,.035,.02,0x20160f)
- }
- rod([-.78,1.22,0],[-.86,.62,0],.025,coat,flat);lump(-.86,.55,0,.05,.1,.05,white,flat)
- hoop(.86,1.2,0,.24,.03,0x8b2f22,0,PI/2,0,flat)
- put(cone,metal,.92,.93,0,.075,.13,.075,brass)
 })
 export function haystack(size){
  shade(0,0,size*1.4)
@@ -136,7 +118,7 @@ export function farmDetails(){
   for(const [x,z,a,c] of [[1.48,3.15,.5,0xb4562a],[-1.38,4.35,2.5,0xf6ead2],[-1.5,5.7,-.6,0x8d3f22],[1.62,5.65,3.6,0xf6ead2],[1.35,4.35,1.3,0xc98a3e]])on(x,z,a,()=>hen(c))
   on(5.75,.75,.9,()=>hen(0x2e4f45,1.7))
   on(1.1,-5.2,0,()=>haystack(.9));on(2.9,-6.1,0,()=>haystack(.75))
-  on(5.1,-4.1,.5,cow);on(7.4,-3.1,2.6,cow)
+  pasture(5.76,-4.38,1.08,1.02,2,.87)
  })
 }
 export function windmillDetails(){

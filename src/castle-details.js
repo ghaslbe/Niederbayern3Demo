@@ -3,6 +3,7 @@ import {person,orbAt,flowersIn} from './furniture.js'
 import {panel,blue,white,blooms,leaf} from './ornaments.js'
 import {castle} from './castle-routes.js'
 import {pad,rear} from './flight.js'
+import {northPad} from './north.js'
 import {height} from './map.js'
 
 const gold=0xe6b653,stone=0xe9d8b8,slate=0x304359,hedge=0x2f5a37
@@ -111,16 +112,23 @@ export function rearRamp(){
 }
 // Timber take-off ramp for paragliders, in world coordinates.
 export function launchRamp(){
- const oak=timber,{west,east,north,south,y,foot,ground,stairs,x:mid}=pad
+ timberRamp(pad,height)
+ const {x,front,back,stairs,foot,ground,y}=northPad
+ group(x,0,front,PI,()=>timberRamp(
+  {west:-2,east:2,north:0,south:front-back,y,foot:x-foot,ground,stairs:front-stairs,x:0},
+  (u,v)=>height(x-u,front-v)))
+}
+function timberRamp({west,east,north,south,y,foot,ground,stairs,x:mid},surface){
+ const oak=timber
  undisturbed(()=>{
   for(let z=north+.2;z<south;z+=.4)box(mid,y-.09,z,east-west,.18,.385,tint(z-north<1.2?0xd9b46a:plank,.88,1.08))
-  for(const x of [west+.25,mid,east-.25]){beam([x,y-.32,north],[x,y-.32,south],.28,oak);for(const z of [north+.5,(north+south)/2,south-.5]){const b=height(x,z);beam([x,b-1,z],[x,y-.3,z],.32,oak);if(z>north+1)beam([x,Math.max(b,y-3.6),z-.1],[x,y-.4,z-2.6],.17,oak)}}
+  for(const x of [west+.25,mid,east-.25]){beam([x,y-.32,north],[x,y-.32,south],.28,oak);for(const z of [north+.5,(north+south)/2,south-.5]){const b=surface(x,z);beam([x,b-1,z],[x,y-.3,z],.32,oak);if(z>north+1)beam([x,Math.max(b,y-3.6),z-.1],[x,y-.4,z-2.6],.17,oak)}}
   // The railing leaves the front edge and the stair landing open.
   rail([west+.1,y,north+.2],[west+.1,y,south-.1]);rail([west+.1,y,south-.1],[east-.1,y,south-.1]);rail([east-.1,y,north+.2],[east-.1,y,stairs-1.2])
   const steps=15
   for(let i=0;i<steps;i++){const t=(i+.5)/steps;box(foot+(east-foot)*t,ground+(y-ground)*t-.06,stairs,(foot-east)/steps+.06,.14,2.1,tint(plank,.88,1.08))}
   for(const s of [-1,1]){beam([foot,ground-.25,stairs+s*.95],[east,y-.25,stairs+s*.95],.2,oak);rail([foot-.15,ground,stairs+s*1.08],[east-.2,y,stairs+s*1.08])}
-  for(const t of [.4,.8]){const x=foot+(east-foot)*t;for(const s of [-1,1])beam([x,height(x,stairs+s)-1,stairs+s*.9],[x,ground+(y-ground)*t-.25,stairs+s*.9],.22,oak)}
+  for(const t of [.4,.8]){const x=foot+(east-foot)*t;for(const s of [-1,1])beam([x,surface(x,stairs+s)-1,stairs+s*.9],[x,ground+(y-ground)*t-.25,stairs+s*.9],.22,oak)}
   // Pennants, windsock and the starting arrow.
   for(const x of [west+.1,east-.1]){rod([x,y,north+.3],[x,y+3.4,north+.3],.05,0xf5f0e4);for(let i=0;i<5;i++)box(x-.3-i*.2,y+3.1-.03*i,north+.3,.2,.5-i*.08,.03,i%2?white:blue,flat);orbAt(x,y+3.45,north+.3,.09,.09,.09,gold,metal)}
   rod([west+.1,y,south-.2],[west+.1,y+4.6,south-.2],.06,0x60432f);for(let i=0;i<6;i++)cyl(west+.3+i*.33,y+4.45-i*.05,south-.2,.25-i*.025,.33,i%2?white:0xd6452f,flat,0,0,PI/2)

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {PI,TAU,sin,cos,group,box,cyl,beam,put,ball,wood,rock,metal,lit,flat,hoop,scene} from './core.js'
 import {castle,lake,roads,stairs,shore} from './castle-routes.js'
+import {northTrail} from './north.js'
 import {falkensteinDetails,lakeDetails,launchRamp,rearRamp} from './castle-details.js'
 
 const ivory=0xfff4dd,sand=0xcfad7d,slate=0x304359,gold=0xe6b653,pine=0x284e35
@@ -30,7 +31,7 @@ function crossing(x,z,y,length){
 }
 function access(){
  for(const path of [...roads,stairs]){
-  const stair=path===stairs
+  const stair=path===stairs||path===northTrail
   if(!stair)for(const [x,z,y] of path.slice(1,-1))cyl(x,y-.22,z,1.94,.6,0xcbbb9e,rock)
   for(let i=1;i<path.length;i++){
    const [x,z,y]=path[i-1],[u,v,h]=path[i],len=Math.hypot(u-x,v-z),rise=h-y
@@ -45,7 +46,7 @@ function access(){
     if(inset)for(const [a,b] of [[0,0],[len,rise]])stone(0,b-.2,a,4.14,.6,4.14,0xcbbb9e)
     for(const s of [-1,1]){
      // The last few steps open towards the take-off ramp.
-     if(s<0&&i===path.length-1)continue
+     if(path===stairs&&s<0&&i===path.length-1)continue
      const px=s*1.77
      // Keep the turning squares open on the inside and wrap the outer corners.
      let start=inset?1.77:0,end=len-start
@@ -74,12 +75,20 @@ function access(){
      }
      for(const dy of [.59,1.22])beam([px,dy,start],[px,rise+dy,end],.125,0x795237)
     }
-    if(inset){
+    if(inset&&path===stairs){
      // Stand the lamp opposite the incoming path, never across it.
      const [px,pz]=path[i-2]??[x,z],a=Math.atan2(u-x,v-z)
      lamp((px-x)*cos(a)-(pz-z)*sin(a)<-.01?1.78:-1.78,0,0)
     }
    })
+   if(path===northTrail&&i<path.length-1){
+    // Continue the outer handrail across each angled landing.
+    const [nextX,nextZ]=path[i+1],a=Math.atan2(u-x,v-z),b=Math.atan2(nextX-u,nextZ-v)
+    const side=sin(b-a)>0?-1.77:1.77
+    for(const dy of [.59,1.22])beam(
+     [u+side*cos(a)-1.77*sin(a),h+dy,v-side*sin(a)-1.77*cos(a)],
+     [u+side*cos(b)+1.77*sin(b),h+dy,v-side*sin(b)+1.77*cos(b)],.125,0x795237)
+   }
   }
  }
  crossing(-47,185,1.68,15)

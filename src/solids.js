@@ -49,7 +49,7 @@ export function solids(pieces=scene.children,footing=outdoors,wet=soaked){
   }
   const {geometry:geo,material}=mesh
   if(!mesh.isInstancedMesh||material.transparent||geo===ball&&material===flat)continue
-  if(geo!==cube&&geo!==rounded&&!shapes.test(geo.type))continue
+  if(geo!==cube&&geo!==rounded&&!geo.userData.boulder&&!shapes.test(geo.type))continue
   geo.computeBoundingBox()
   const {min,max}=geo.boundingBox,boxy=geo===cube||geo===rounded
   const cx=(min.x+max.x)/2,cy=(min.y+max.y)/2,cz=(min.z+max.z)/2

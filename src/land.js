@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {scene,V,C,PI,TAU,r,rand,pick,abs,sin,cos,hypot,smooth,noise,tint,canvas,texture,pixels,flush,applyShadows,terrainSize,put,ball,flat,shade,group,rod,lump,log,rock,cone,bark,cyl,wood} from './core.js'
+import {scene,V,C,PI,TAU,r,rand,pick,abs,sin,cos,hypot,smooth,noise,tint,canvas,texture,pixels,flush,applyShadows,terrainSize,put,ball,flat,shade,group,rod,log,rock,cone,bark,cyl,wood} from './core.js'
+import {boulder,outcrop} from './rocks.js'
 import {stump} from './yard.js'
 import {pierce} from './craters.js'
 
@@ -8,21 +9,35 @@ export function grassAmount(x,z,t=track(x,z)){
  const n=(noise(x*1.35,z*1.35)-.5)*.59+(noise(x*.55,z*.55)-.5)*1.12
  return smooth(Math.min(t-.81,yard(x,z)+.42)+n+.11)
 }
+// Let patches of hay grass reach into the village, following the same
+// irregular boundary in the ground cover and the individual tufts.
+export function meadowDistance(x,z){
+ const d=Math.sqrt(x*x+z*z)
+ return d>125?d:d+17*(noise(.041*x,.036*z)-.5)+6*(noise(.16*x,.16*z)-.5)
+}
 // Fine soil grain that only appears within a few steps of the camera.
-export function closeUp(material,size){
+export function closeUp(material,size,village){
  const grain=texture(pixels(256,256,(u,v)=>{
   const a=128+70*(noise(u*24,v*24)-.5)+70*(noise(u*61,v*61)-.5)+r(-34,34);return [a,a,a]
  }))
  grain.wrapS=grain.wrapT=T.MirroredRepeatWrapping
  material.onBeforeCompile=shader=>{
   shader.uniforms.grain={value:grain}
-  shader.fragmentShader='uniform sampler2D grain;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  shader.fragmentShader='uniform sampler2D grain;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  float close=1.-smoothstep(4.,26.,length(vViewPosition));
  if(close>0.)diffuseColor.rgb*=mix(1.,.42+1.16*texture2D(grain,vMapUv*${(size/2.4).toFixed(1)}).g*1.75,close*.75);`)
+  if(village){
+   shader.uniforms.village={value:village}
+   shader.vertexShader='varying vec2 vYard;\n'+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+    vYard=.5+vec2(position.x,-position.z)/${terrainSize.toFixed(1)};`)
+   shader.fragmentShader='uniform sampler2D village; varying vec2 vYard;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec4 yard=texture2D(village,vYard);
+    diffuseColor.rgb=mix(diffuseColor.rgb,yard.rgb,yard.a);`)
+  }
  }
  return material
 }
-export function ground(){
+export function villageSoil(){
  const size=terrainSize
  const soil=pixels(3072,3072,(u,v)=>{
   const x=(u-.5)*size,z=(v-.5)*size
@@ -32,25 +47,14 @@ export function ground(){
   const mottling=56*(large-.5)+39*(medium-.5)+39*(fine-.5)+r(-17,17)
   const n=noise(x*.169,z*.169)
   const soil=20*(1-smooth(t/1.7))-rut*47-19*smooth(abs(z-2)/6)
+  // Keep the wheel ruts continuous where the trading roads leave the tile.
+  const fade=smooth((meadowDistance(x,z)-35)/38)*smooth((t-1.42)/.6)
   return [ (168+soil)*(1-g)+(63+61*n)*g+mottling,
            (119+soil)*(1-g)+(81+40*n)*g+mottling,
-           (76+soil*.82)*(1-g)+(32+13*n)*g+mottling*.65]
+           (76+soil*.82)*(1-g)+(32+13*n)*g+mottling*.65,255*(1-fade)]
  })
  applyShadows(soil)
- const geometry=new T.PlaneGeometry(size,size,688,688).rotateX(-PI/2)
- const pos=geometry.attributes.position
- for(let i=0;i<pos.count;i++){
-  const x=pos.getX(i),z=pos.getZ(i)
-  // Match the half-unit sampling along the adjoining terrain tiles.
-  let y=height(x,z)
-  if(abs(x)===size/2&&z*2%1)y=(height(x,z-.25)+height(x,z+.25))/2
-  if(abs(z)===size/2&&x*2%1)y=(height(x-.25,z)+height(x+.25,z))/2
-  pos.setY(i,y-.008)
- }
- geometry.computeVertexNormals()
- const meadow=texture(soil)
- const mesh=new T.Mesh(geometry,pierce(closeUp(new T.MeshStandardMaterial({map:meadow,roughness:1}),size)))
- mesh.receiveShadow=true;scene.add(mesh)
+ return texture(soil)
 }
 function foliageGeometry(pos,colors,normal){
  const g=new T.BufferGeometry()
@@ -65,7 +69,8 @@ function grass(){
   if(railClearance(x,z)<.1||bank(x,z)<.06)continue
   if(g<.24||rand()>g*.97)continue
   const patch=noise(.91*x,.91*z)
-  const h=r(.094,.324)*(.43+patch)*g
+  const edge=dist-Math.max(abs(x),abs(z))
+  const h=r(.094,.324)*(.43+patch)*g*smooth(edge/(dist*.38)*(patch+.65))
   const c=tint(pick([0x96a83b,0x768d2d,0xc0ad4a,0x557729,0x96a948,0x627d32]),.67,1.34)
   const y=height(x,z)-.036
   for(let j=0;j<5;j++){
@@ -117,8 +122,8 @@ export function details(){
     const px=x+r(-.71,.71),pz=z+r(-.56,.56),y=height(px,pz),s=a*r(.38,1.18)*(px>-6.7&&px<2.1&&pz>4.5&&pz<8 ? .18 : 1)
     if(track(px,pz)<1.07+s)continue
     shade(px,pz,s*1.84,s*1.63,.88)
-    lump(px,y+.09*s,pz,s,s*.82,s*.75,tint(0x85817c))
-    if(rand()<.6)lump(px,y+.56*s,pz,s*.82,s*.284,s*.6,tint(0x6a7c33))
+    boulder(px,y+.09*s,pz,s,s*.82,s*.75,tint(0x85817c))
+    if(rand()<.6)boulder(px+.52*s,y+.18*s,pz,s*.62,s*.39,s*.55,tint(0x83836b))
    }
   }else if(i<353)fern(x,z,r(.58,1.26))
   else flowers(x,z)
@@ -135,9 +140,13 @@ export function details(){
    const radius=size*(1-i/36)*r(.36,.79),h=radius*r(.8,2.15),y=height(px,pz)
    const color=tint(pick([0x80827f,0x939090,0xa8a299,0x756f69]))
    shade(px,pz,radius*1.91,radius*1.8,.91)
-   put(cone,rock,px,y+.26*h,pz,radius,h*1.78,radius*.92,color,r(-.23,.23),r(0,6),-.24)
-   lump(px+h*.16,y+h*1.03,pz,radius*.74,h*.25,radius*.67,color)
-   if(i%3===0)lump(px+h*.17,y+h*1.17,pz,radius*.53,h*.16,radius*.59,tint(0x788334))
+   outcrop(px,y,pz,radius,h,color)
+   // Lower, detached slabs along the exposed side of each buttress.
+   let u=px+cos(a)*radius*.84,v=pz+sin(a)*radius*.84
+   const gap=.7*radius
+   if(track(u,v)<1.25+gap||railClearance(u,v)<1+gap||bank(u,v)<gap||clearing(u,v)<gap){u=px;v=pz}
+   boulder(u,height(u,v),v,radius*.66,h*.56,radius*.52,color)
+   if(i%3===0)boulder(px,y+.81*h,pz,radius*.76,h*.25,radius*.62,tint(0x8c9173))
    if(i>22)fern(px,pz,r(.62,1.1))
   }
  }

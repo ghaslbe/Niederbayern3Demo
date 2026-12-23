@@ -10,6 +10,7 @@ import {rifle,targets} from './rifle.js'
 import {glider} from './glider.js'
 import {zombies} from './zombies.js'
 import {pad,rear,takeOffAt,launch,glide,touchdown,brink,slope,escapes} from './flight.js'
+import {northPad} from './north.js'
 import {sin,cos,hypot,PI} from './math.js'
 
 const eye=1.64,stride=.78
@@ -77,10 +78,16 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
  function enter(view,ramp=false){
   if(self.active)return
   clearView(null);world=outside??=solids();turf??=meadow(outside)
-  const {building,x,z,az}=ramp?{building:{},...(ramp==='rear'?{x:rear.back+1.8,z:rear.z,az:rear.az}:{x:pad.x,z:pad.south-1.8,az:0})}:startNear(view,(x,z)=>!world.blocked(x,z))
+  const start=ramp==='north'?{x:northPad.x,z:northPad.back+1.8,az:northPad.az}:
+   ramp==='rear'?{x:rear.back+1.8,z:rear.z,az:rear.az}:{x:pad.x,z:pad.south-1.8,az:0}
+  const {building,x,z,az}=ramp?{building:{},...start}:startNear(view,(x,z)=>!world.blocked(x,z))
   const y=footing(x,z)+eye
   // Look up towards a castle on its hill, almost level at a village house.
-  const pitch=building.grand?clampTo(Math.atan2(building.y+6-y,hypot(x-building.x,z-building.z)),.6):.1
+  const pitch=ramp==='north'?-.21:building.grand?clampTo(Math.atan2(building.y+6-y,hypot(x-building.x,z-building.z)),.6):.1
+  if(ramp==='north'){
+   title.textContent='Nordberg'
+   hint.textContent='W bis zur Kante gehen · In der Luft W loslassen · Mit A/D der türkisfarbenen Spur nach Falkenstein folgen'
+  }
   Object.assign(player,{x,z,az,pitch,y})
   fog=[scene.fog.near,scene.fog.far];scene.fog.near=45;scene.fog.far=640
   self.active=true;sky.visible=true;keys.clear();sway=0
@@ -117,7 +124,10 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
   flight=launch(player.x-sin(player.az)*.6,footing(player.x,player.z)+.7,player.z-cos(player.az)*.6,player.az)
   from.copy(camera.position);turned.copy(camera.quaternion);settle=1;raised=orbit.az=orbit.pitch=0;idle=9
   wings.show(true);turf.hide();scene.fog.near=110
-  title.textContent='Gleitflug';hint.textContent=(player.x>-60&&player.z>360?'Geradeaus ins Tal, dann links hinaus zu den Dörfern':'Links durchs Tal zum Dorf')+' · A/D lenken · W schneller · S bremsen · Maus umsehen · Lichtpunkte tragen nach oben · Esc landen'
+  flight.north=player.z< -100
+  title.textContent=flight.north?'Flug nach Falkenstein':'Gleitflug'
+  const route=flight.north?'Türkise Spur zum Schloss · W loslassen':player.x>-60&&player.z>360?'Geradeaus ins Tal, dann links hinaus zu den Dörfern':'Links durchs Tal zum Dorf'
+  hint.textContent=route+' · A/D lenken · W schneller · S bremsen · Maus umsehen · Esc landen'
  }
  // Escape in the air sets the walker down on the closest path.
  function endFlight(){
