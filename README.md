@@ -1,5 +1,7 @@
 # Waldweiler · Niederbayern
 
+**[▶ Im Browser spielen](https://ghaslbe.github.io/Niederbayern3Demo/)** – am besten am Computer mit Tastatur und Maus. Tipp: `P` drücken und losfliegen.
+
 ![Dorfansicht von Waldweiler mit Häusern, Bach, Wassermühle und Windmühle](screenshot.png)
 
 Ein kleines, eigenständiges Three.js-Dorf zum Erkunden. Die Szene enthält mehrere Häuser, Wege, Felsen, einen Bach mit Wassermühle, eine Windmühle, arbeitende Dorfbewohner und einen Reisenden mit Handkarre. Die Kamera lässt sich drehen, verschieben und zoomen. Mit einem Klick auf eine Person folgt die Kamera ihr.
@@ -7,6 +9,17 @@ Ein kleines, eigenständiges Three.js-Dorf zum Erkunden. Die Szene enthält mehr
 Südlich des Dorfes führt ein Weg vom Wirtshaus über eine hölzerne Flussbrücke zu zwei Wasserfällen. Drei weitere Bergbäche fließen durch die bewaldeten Vorberge. Darüber liegen ein Bergsee und mehrere schneebedeckte Bergzüge. Der Reisende zieht mit seiner Karre auf dem Handelsweg durch die Hügel im Westen und Osten.
 
 Am nördlichen Dorfrand hält alle 99 Spielsekunden eine Dampflok mit Kohletender und zwei Personenwagen. Nach zwölf Sekunden am Bahnsteig fährt der Zug weiter nach Osten. Die Bahnhofsansicht zeigt die Zeit bis zur nächsten Ankunft oder Abfahrt.
+
+Rund ums Dorf liegen Höfe, Almen, Felder, Weiden, Obstgärten und Kapellen. In den Bergen steht Schloss Falkenstein, im Osten das Schloss am See. Beide sind über Wege erreichbar.
+
+![Gleitflug mit weiß-blauem Schirm vom Schloss Falkenstein ins Tal](gleitflug.jpg)
+
+Das alles lässt sich auch aus der Nähe erleben:
+
+- **Spazieren** in Ich-Perspektive durch Dorf, Wald und Berge
+- **Häuser betreten**, vom Wirtshaus über die Kirche bis zum Thronsaal und Spiegelsaal
+- **Gleitschirm fliegen** von der Rampe am Schloss Falkenstein bis ins Dorf
+- **Vorderlader ausprobieren**, mit Kratern, Einschusslöchern und empörten Dorfbewohnern
 
 ## Voraussetzungen
 
@@ -39,20 +52,54 @@ Alternativ lässt sich die gebündelte Seite direkt mit `npm run build` erzeugen
 - `7` zeigt den Alpenblick, `8` die Holzbrücke und `9` die Wasserfälle. Der Handelsweg ist über die Ortsauswahl oben links erreichbar.
 - `B` zeigt die Bergtäler, `H` den Bahnhof und `T` folgt der Dampflok. Zwischen den Fahrten führt `T` zum Bahnhof.
 - `M` schaltet den Ton ein oder aus
-- `G` oder der Knopf mit dem Wanderer startet den Spaziergang in Ich-Perspektive, auf einem Weg beim Gebäude, das der Kamera am nächsten ist: `WASD` zum Gehen, Maus zum Umsehen, `Umschalt` zum Rennen, `N` für Tag und Nacht. `Esc` führt zurück zur Dorfansicht.
-- Wer beim Spaziergang auf eine Haustür zugeht, betritt das Gebäude. Alle Häuser, der Bahnhof und beide Schlösser haben einen Innenraum.
-- `G` holt während des Spaziergangs eine alte Vorderladerbüchse hervor und steckt sie wieder weg. Klick oder Leertaste schießt Krater in den Boden, Löcher in Wände und Fontänen ins Wasser. Mehrere Treffer an einer Stelle vergrößern den Krater, die ältesten von 48 Kratern wachsen wieder zu. Tiere bleiben unbehelligt, getroffene Leute rufen nur empört „Spinnst du?!“.
-- `P` führt auf die Absprungrampe am Schloss Falkenstein, die auch zu Fuß über die Treppe neben dem Tor erreichbar ist. Wer über die Kante läuft, gleitet mit dem Schirm frei durch die Landschaft: `A`/`D` lenken, `W` schneller, `S` bremsen, Maus umsehen. Aufsteigende Lichtpunkte zeigen Aufwind. `Esc` im Flug setzt einen auf dem nächsten Weg ab. Landen geht überall auf begehbarem Boden, Felswänden weicht der Schirm aus, und an jedem steilen Abhang startet `F` einen neuen Flug.
+- `K` zeigt die Dorfkirche, `L` das Schulhaus, `N` Schloss Falkenstein und `J` das Schloss am See
+- `G` oder der Knopf mit dem Wanderer startet den Spaziergang, `P` den Gleitflug
+
+### Spaziergang
+
+Der Spaziergang beginnt auf einem Weg beim Gebäude, das der Kamera am nächsten ist. Wer auf eine Haustür zugeht, betritt das Gebäude. Alle Häuser im Dorf, der Bahnhof und beide Schlösser haben einen Innenraum.
+
+| Taste | Wirkung |
+|---|---|
+| `W` `A` `S` `D`, Maus | gehen, umsehen |
+| `Umschalt` | rennen |
+| `N` | Tag und Nacht |
+| `G` | Büchse hervorholen oder wegstecken |
+| Klick oder Leertaste | mit der Büchse schießen |
+| `F` | an einem steilen Abhang mit dem Gleitschirm abspringen |
+| `Esc` | zurück zur Dorfansicht |
+
+Schüsse hinterlassen Krater im Boden, Löcher in Wänden und Fontänen im Wasser. Mehrere Treffer an einer Stelle vergrößern den Krater. Höchstens 48 Krater bleiben bestehen, danach wachsen die ältesten wieder zu. Tiere bleiben unbehelligt, getroffene Leute rufen nur empört „Spinnst du?!“. Dafür nutzt das Spiel eine auf dem Gerät installierte deutsche Stimme, ohne sie bleibt der Ruf stumm.
+
+### Gleitflug
+
+`P` führt auf die Absprungrampe am Schloss Falkenstein. Zu Fuß ist sie über die Treppe neben dem Tor erreichbar. Wer über die Kante läuft, fliegt los. Zum Dorf geht es zuerst links durchs Tal.
+
+| Taste | Wirkung |
+|---|---|
+| `A` `D` | lenken |
+| `W` | schneller fliegen |
+| `S` | bremsen |
+| Maus | umsehen |
+| `Esc` | auf dem nächsten Weg landen |
+
+Aufsteigende Lichtpunkte zeigen Aufwind, der den Schirm nach oben trägt. Landen geht überall auf begehbarem Boden, Felswänden weicht der Schirm aus.
+
+### Ton
 
 Der Ton startet beim ersten Klick oder Tastendruck im Spiel. Neben Wasser, Mühlen, Wald, Schritten und Axtschlägen hört man in der Nähe der Bahn die Dampfstöße, das Rollen der Wagen und die Lokpfeife.
 
 ## Projektstruktur
 
-- `src/` enthält Spielszene, Figuren, Kamera, Steuerung und Geräuschmischung.
+- `src/` enthält Spielszene, Innenräume, Figuren, Kamera, Steuerung, Gleitflug und Geräuschmischung.
 - `audio/` enthält die eingebetteten MP3-Quelldateien.
 - `build.mjs` bündelt die Anwendung als eigenständige `index.html`.
-- `tests/` enthält Tests für Landschaft, Gewässer, Geräusche, Wege, Figuren und Verkehr.
+- `tests/` enthält Tests für Landschaft, Gewässer, Geräusche, Wege, Figuren, Verkehr, Krater und Gleitflug.
 - `1797494154415.jpeg` ist die Bildvorlage des ursprünglichen Hauses.
+
+## Veröffentlichung
+
+GitHub Pages liefert die `index.html` aus dem Repository aus. Nach Änderungen am Code zuerst `npm run build` ausführen und die neue `index.html` mit einchecken.
 
 ## Tests
 
