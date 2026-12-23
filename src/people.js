@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {scene,doors,rounded,canvas,texture,PI,TAU,sin,cos,smooth,clamp} from './core.js'
 import {sites} from './map.js'
-import {groundAt,isStone,traffic} from './walks.js'
+import {groundAt,isStone,traffic,neighbours} from './walks.js'
 
 const oval=new T.IcosahedronGeometry(1,1)
 const drum=new T.CylinderGeometry(1,1,1,12)
@@ -33,7 +33,7 @@ const wardrobe=[
 ]
 const names=['Sepp','Leni','Franz','Xaver','Alois','Toni','Jakob']
 
-function villager(index,shadowMap){
+function villager(index,shadowMap,name=names[index]){
  const {vest,trim,hat,hair,skin,scale}=wardrobe[index]
  const woman=index===1,root=joint(scene),body=joint(root),chest=joint(body,0,.81),head=joint(chest,0,.714)
  body.scale.setScalar(scale)
@@ -130,7 +130,7 @@ function villager(index,shadowMap){
    thigh.rotation.x=-knee*.48;shin.rotation.x=knee;boot.rotation.x=-knee*.52
   }
  }
- return {root,body,chest,reach,stance,name:names[index],pose(trip,time,playStep){
+ return {root,body,chest,reach,stance,name,pose(trip,time,playStep){
   const {d,length,at}=trip,p=at(d),forward=at(d+.29).sub(at(d-.26)).normalize()
   const yaw=Math.atan2(forward.x,forward.z)
   const stride=.598*scale,steps=d/stride
@@ -303,12 +303,14 @@ export function residents(playStep,chop=()=>{}){
  handcart(traveller,shadow)
  const workers=[3,4,5].map(i=>villager(i,shadow))
  woodcutter(workers[0],chop);miller(workers[1],4);miller(workers[2],2)
+ // Three more people live in Föhrenau.
+ const locals=neighbours(),others=locals.people.map((_,i)=>villager([4,1,6][i],shadow,['Korbinian','Vroni','Beni'][i]))
  let time=0
  function tick(dt,day){
   time+=dt
-  const angles=simulation.tick(dt,day)
+  const angles=simulation.tick(dt,day),far=locals.tick(dt,day)
   doors.forEach((leaves,i)=>{
-   for(const {pivot,direction} of leaves)pivot.rotation.y=direction*angles[i]*1.65
+   for(const {pivot,direction} of leaves)pivot.rotation.y=direction*(i<100?angles[i]:far[i-100])*1.65
   })
   const road=simulation.traveller.trip
   traveller.root.visible=!!road
@@ -317,13 +319,13 @@ export function residents(playStep,chop=()=>{}){
    traveller.pull(road)
   }
   workers.forEach(worker=>worker.work(dt,time,day))
-  walkers.forEach((actor,i)=>{
-   const trip=simulation.people[i].trip
+  for(const [crowd,list] of [[walkers,simulation.people],[others,locals.people]])crowd.forEach((actor,i)=>{
+   const trip=list[i].trip
    actor.root.visible=!!trip&&trip.d>.16&&trip.length-trip.d>.16
    if(actor.root.visible)actor.pose(trip,time,playStep)
   })
  }
  tick.traveller=traveller
- tick.actors=[...walkers,...workers,traveller]
+ tick.actors=[...walkers,...workers,traveller,...others]
  return tick
 }

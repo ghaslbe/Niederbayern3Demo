@@ -77,7 +77,16 @@ export function put(geo,material,x,y,z,w,h,d,color,rx=0,ry=0,rz=0){
 // Group movable parts in their own local coordinate system, independent
 // of the batched walls. The panel pivots about its hinge when someone passes.
 export const doors=[]
+// A second house of the same kind gets door leaves of its own.
+let copy=null
+export function replica(index,fn){const saved=copy;copy=index;fn();copy=saved}
+// Height of the ground below a point of the current group, relative to it.
+export function rise(u,v,height){
+ const p=V(u,0,v).applyMatrix4(origin)
+ return Math.max(0,height(p.x,p.z)-origin.elements[13])
+}
 export function doorLeaf(index,hinge,depth,build){
+ if(copy!==null)index=copy
  const saved=origin,staticBatch=batches
  const frame=new T.Group(),pivot=new T.Group()
  frame.applyMatrix4(saved);scene.add(frame)
@@ -124,7 +133,8 @@ export function log(a,b,radius,color=0x5c3827){
  }
 }
 export const terrainSize=172
-const shadows=canvas(3072),density=3072/terrainSize
+let shadows=canvas(3072)
+const density=3072/terrainSize
 shadows.translate(1536,1536);shadows.scale(density,density)
 export function shade(x,z,w,d=w,alpha=.72){
  const p=V(x,0,z).applyMatrix4(origin),v=V(1,0,0).transformDirection(origin)
@@ -133,4 +143,6 @@ export function shade(x,z,w,d=w,alpha=.72){
  grad.addColorStop(0,'rgba(24,12,8,'+alpha+')');grad.addColorStop(.52,'rgba(24,12,8,'+alpha*.52+')');grad.addColorStop(1,'rgba(24,12,8,0)')
  shadows.fillStyle=grad;shadows.fillRect(-1,-1,2,2);shadows.restore()
 }
+// Paint the contact shadows of everything built meanwhile on another ground.
+export function shadeOnto(ctx,fn){const saved=shadows;shadows=ctx;fn();shadows=saved}
 export function applyShadows(ctx){ctx.drawImage(shadows.canvas,0,0,ctx.canvas.width,ctx.canvas.height)}

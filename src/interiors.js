@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {C,V,flush} from './core.js'
 import {sites,station} from './map.js'
-import {front,threshold} from './walks.js'
+import {front,frontOf,threshold} from './walks.js'
+import {plots,halt} from './foehrenau-plan.js'
 import {rooms} from './rooms.js'
 import {castle,lake} from './castle-routes.js'
 import {daylight} from './furniture.js'
@@ -9,11 +10,15 @@ import {solids} from './solids.js'
 import {sin,cos} from './math.js'
 
 // Where each front door stands outdoors, in the same order as the rooms.
+// Houses in Föhrenau share the rooms of their models in Waldweiler.
 export const doorways=[
  ...sites.map((site,i)=>{const [x,z]=front(i,threshold[i]);return {name:site.name,x,z,turn:site.turn,site}}),
  {name:'Bahnhof',x:station.x,z:station.z+3.25,turn:0,site:station},
  {name:'Thronsaal',x:castle.x,z:castle.z-11.15,turn:Math.PI,site:castle},
- {name:'Spiegelsaal',x:lake.x,z:lake.z-.75,turn:0,site:lake}
+ {name:'Spiegelsaal',x:lake.x,z:lake.z-.75,turn:0,site:lake},
+ ...plots.map(p=>{const [x,z]=frontOf(p,p.kind,threshold[p.kind]);return {name:p.name,x,z,turn:p.turn,site:p,room:p.kind}}),
+ {name:halt.name,x:halt.x+3.25*sin(halt.turn),z:halt.z+3.25*cos(halt.turn),turn:halt.turn,site:halt,room:7},
+ {name:'Thronsaal',x:castle.x+5.89,z:castle.z+8.35,turn:0,site:castle,room:8,rear:true}
 ]
 // True only when somebody walks towards the door, not merely past it.
 export function doorAhead(x,z,dx,dz){

@@ -1,4 +1,5 @@
 import {sites,station,track} from './map.js'
+import {plots,halt} from './foehrenau-plan.js'
 import {castle,lake,roads,stairs} from './castle-routes.js'
 import {sin,cos,hypot} from './math.js'
 
@@ -7,7 +8,8 @@ import {sin,cos,hypot} from './math.js'
 // wide buildings need more room to come into view: near, or reach by road.
 const buildings=[
  ...sites.map(({name,x,z,turn})=>({name,x,z,turn,radius:4,near:name==='Dorfkirche'?10.5:7})),
- {name:'Bahnhof',...station,turn:0,radius:6,near:10},
+ {name:'Bahnhof',...station,turn:0,radius:6,near:10},{...halt,radius:6,near:10},
+ ...plots.map(({kind,name,x,z,turn})=>({name,x,z,turn,radius:4,near:kind===5?10.5:7})),
  {...castle,radius:24,reach:30,grand:true},{...lake,radius:28,reach:63,grand:true}
 ]
 export function nearestBuilding({x,z}){

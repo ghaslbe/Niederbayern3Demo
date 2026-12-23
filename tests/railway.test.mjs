@@ -1,16 +1,16 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {service,interval,dwell,stopX} from '../src/timetable.js'
+import {service,interval,dwell,stopX,haltX} from '../src/timetable.js'
 import {height,stream,railHeight,railZ} from '../src/map.js'
 import {trainSamples,trainMix} from '../src/train-sound.js'
 
-test('Train brakes into the station, waits, then clears the map before returning',()=>{
+test('Train serves both stations, waits, then clears the map before returning',()=>{
  let last=service(0),arrivals=0,stopped=0
  for(let i=1;i<=interval*20*3;i++){
   const t=service(i/20)
   if(t.stopped){
    assert.equal(t.speed,0)
-   assert.equal(t.x,stopX)
+   assert.equal(t.x,t.at?haltX:stopX)
    if(!last.stopped)arrivals++
    stopped++
   }
@@ -22,8 +22,8 @@ test('Train brakes into the station, waits, then clears the map before returning
   assert.ok(t.remaining>=0&&t.remaining<interval)
   last=t
  }
- assert.equal(arrivals,3)
- assert.ok(Math.abs(stopped/20-3*dwell)<.2)
+ assert.equal(arrivals,6)
+ assert.ok(Math.abs(stopped/20-6*dwell)<.4)
 })
 test('Track sits on level ballast and spans the mill stream',()=>{
  for(let x=-280;x<=280;x+=.5){

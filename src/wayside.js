@@ -19,22 +19,22 @@ function verge(x,z,fn,face=true){
   group(u,height(u,v),v,a,fn);return true
  }
 }
-function signpost(names){
+export function signpost(names){
  shade(0,0,.6);cyl(0,1.2,0,.07,2.4,oak);put(cone,wood,0,2.48,0,.12,.16,.12,dark);masonry(0,.1,0,.4,.22,.4)
  names.forEach((name,i)=>group(0,2.08-i*.36,.02,(i%2?-.35:.3),()=>{
   const s=i%2?-1:1
   soft(s*.5,0,.07,1.1,.27,.06,edge);panel(s*.5,0,.105,1.02,.21,lettering(name,'#fff0cc','#5a3420','bold 106px Georgia'))
  }))
 }
-function parkBench(){
+export function parkBench(){
  shade(0,0,1.1,.6);for(const s of [-1,1]){box(s*.62,.24,0,.1,.48,.42,dark);box(s*.62,.72,-.2,.08,.6,.07,dark,wood,-.12)}
  for(let i=0;i<3;i++)soft(0,.5,-.14+i*.14,1.6,.05,.12,tint(edge));for(let i=0;i<2;i++)soft(0,.76+i*.18,-.23-i*.02,1.6,.12,.04,tint(edge),wood,-.12)
 }
-function lamppost(){
+export function lamppost(){
  shade(0,0,.45);cyl(0,1.35,0,.05,2.7,iron,metal);cyl(0,.12,0,.12,.24,iron,metal);hoop(0,2.05,0,.07,.02,brass,PI/2)
  beam([0,2.62,0],[0,2.72,.42],.045,iron,metal);lantern(0,2.24,.42)
 }
-function well(){
+export function well(){
  shade(0,0,1.5)
  for(let j=0;j<3;j++)for(let i=0;i<14;i++){const a=(i+j*.5)*TAU/14;group(0,0,0,a,()=>masonry(0,.14+j*.27,.78,.35,.27,.24))}
  cyl(0,.6,0,.68,.02,0x27616b,metal);for(const s of [-1,1])box(s*.8,1.25,0,.12,1.75,.12,dark)
@@ -57,7 +57,7 @@ const deer=living(function(stag){
 const rabbit=living(function(){const c=tint(0xa48a6c);shade(0,0,.26);put(ball,flat,0,.12,0,.17,.13,.11,c);put(ball,flat,.15,.22,0,.085,.08,.07,c);for(const s of [-1,1])put(ball,flat,.12,.36,s*.035,.025,.1,.02,c);put(ball,flat,-.16,.13,0,.05,.05,.05,white)})
 function hive(c){shade(0,0,.6);for(const s of [-1,1])for(const k of [-1,1])box(s*.2,.15,k*.2,.06,.3,.06,dark);box(0,.55,0,.52,.5,.5,c);box(0,.98,0,.52,.32,.5,tint(c,1.1,1.1));box(0,.38,.27,.3,.04,.06,dark);soft(0,1.17,0,.64,.07,.62,0x6d757a,metal)}
 
-function hut(){
+export function hut(){
  antlers(-2.87,3.3,3.36);weathercock(3.6,5,0)
  for(let i=0;i<6;i++){const x=1.25+i*.55;rod([x,2.74,2.5],[x,2.6,2.5],.01,dark);for(let k=0;k<5;k++)beam([x,2.6,2.5],[x+r(-.08,.08),2.28,2.5+r(-.06,.06)],.03,tint([0x7d8f47,0x9b7fa6,0xb58a42][i%3]),flat)}
  // Two-man saw, ladder and snowshoes behind the house.
@@ -68,8 +68,7 @@ function hut(){
  group(1.9,0,-3.3,.2,()=>{shade(0,0,.8);cyl(0,.62,0,.34,.12,0xaea69a,rock,PI/2);for(const s of [-1,1]){beam([-.45,0,s*.16],[.05,.66,s*.16],.07,oak);beam([.45,0,s*.16],[-.05,.66,s*.16],.07,oak)}rod([0,.62,-.24],[0,.62,.3],.025,iron,metal);rod([0,.62,.3],[.2,.62,.3],.02,iron,metal)})
  box(-4.72,1.95,1.3,.24,.34,.26,0xa94634);cyl(-4.86,1.96,1.3,.05,.03,0x1a100b,flat,0,0,PI/2);for(const s of [-1,1])box(-4.74,2.16,1.3+s*.09,.34,.03,.22,dark,wood,s*.6)
 }
-function railwayYard(){
- group(station.x,0,station.z,0,()=>{
+export function platform(){
   for(const x of [-2.75,2.75]){box(x,1.05,2.66,1.24,.2,.28,oak);for(let i=0;i<12;i++){lump(x-.55+i*.1,1.2,2.66,.1,.09,.11,tint(leaf));put(ball,flat,x-.55+i*.1,1.3,2.66+r(-.08,.12),.05,.05,.05,pick(blooms))}}
   soft(1.55,1.35,2.62,.4,.5,.24,0xf0b429,metal);box(1.55,1.48,2.75,.28,.04,.02,0x1c1814,flat);box(1.55,1.25,2.75,.16,.12,.02,0x1c1814,flat)
   for(const s of [-1,1])lantern(s*1.02,2.05,2.72)
@@ -81,7 +80,9 @@ function railwayYard(){
   group(6.6,2.72,-5.13,0,()=>{beam([0,0,0],[.02,.24,0],.03,iron,flat);beam([0,0,0],[-.16,.05,0],.04,iron,flat)});rod([6.6,3.05,-5.02],[6.6,3.2,-4.6],.03,iron,metal)
   // Water crane for the engine.
   group(13.6,.41,-5.4,0,()=>{cyl(0,1.4,0,.13,2.8,0x1f5a49,metal);cyl(0,.12,0,.24,.24,iron,metal);rod([0,2.75,0],[0,2.75,-1.35],.09,0x1f5a49,metal);rod([0,2.75,-1.35],[0,2.2,-1.45],.1,dark,flat);hoop(.17,1.3,0,.16,.025,0xb32c20,0,PI/2)})
- })
+}
+function railwayYard(){
+ group(station.x,0,station.z,0,platform)
  for(const [x,up] of [[24,1],[-24,0]]){const z=railZ(x)+2.7;group(x,railHeight(x),z,0,()=>{cyl(0,2.4,0,.08,4.8,white,metal);box(0,4.95,0,.2,.2,.2,iron,metal);beam([0,4.45,0],[1.15,up?4.95:4.45,0],.05,0xc7372c,flat,.24);cyl(.95,up?4.86:4.45,.05,.07,.03,white,flat,PI/2);box(-.16,4.45,0,.16,.2,.14,iron,metal);box(-.16,4.45,.08,.09,.1,.02,up?0x59c36a:0xff5b3a,lit);for(let i=1;i<12;i++)rod([-.14,i*.36,.1],[.14,i*.36,.1],.014,iron,metal)})}
 }
 function riverside(){

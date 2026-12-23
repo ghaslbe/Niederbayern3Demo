@@ -9,7 +9,7 @@ import {meadow} from './meadow.js'
 import {rifle,targets} from './rifle.js'
 import {glider} from './glider.js'
 import {zombies} from './zombies.js'
-import {pad,padHeight,launch,glide,touchdown,brink,slope,escapes} from './flight.js'
+import {pad,rear,takeOffAt,launch,glide,touchdown,brink,slope,escapes} from './flight.js'
 import {sin,cos,hypot,PI} from './math.js'
 
 const eye=1.64,stride=.78
@@ -77,7 +77,7 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
  function enter(view,ramp=false){
   if(self.active)return
   clearView(null);world=outside??=solids();turf??=meadow(outside)
-  const {building,x,z,az}=ramp?{building:{},x:pad.x,z:pad.south-1.8,az:0}:startNear(view,(x,z)=>!world.blocked(x,z))
+  const {building,x,z,az}=ramp?{building:{},...(ramp==='rear'?{x:rear.back+1.8,z:rear.z,az:rear.az}:{x:pad.x,z:pad.south-1.8,az:0})}:startNear(view,(x,z)=>!world.blocked(x,z))
   const y=footing(x,z)+eye
   // Look up towards a castle on its hill, almost level at a village house.
   const pitch=building.grand?clampTo(Math.atan2(building.y+6-y,hypot(x-building.x,z-building.z)),.6):.1
@@ -117,7 +117,7 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
   flight=launch(player.x-sin(player.az)*.6,footing(player.x,player.z)+.7,player.z-cos(player.az)*.6,player.az)
   from.copy(camera.position);turned.copy(camera.quaternion);settle=1;raised=orbit.az=orbit.pitch=0;idle=9
   wings.show(true);turf.hide();scene.fog.near=110
-  title.textContent='Gleitflug';hint.textContent='Links durchs Tal zum Dorf · A/D lenken · W schneller · S bremsen · Maus umsehen · Lichtpunkte tragen nach oben · Esc landen'
+  title.textContent='Gleitflug';hint.textContent=(player.x>-60&&player.z>360?'Geradeaus ins Tal, dann links hinaus zu den Dörfern':'Links durchs Tal zum Dorf')+' · A/D lenken · W schneller · S bremsen · Maus umsehen · Lichtpunkte tragen nach oben · Esc landen'
  }
  // Escape in the air sets the walker down on the closest path.
  function endFlight(){
@@ -208,13 +208,15 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
  }
  function goInside(id){
   pass(()=>{
-   doorway=doorways[id];room=interior(id);world=room.world;footing=room.footing
-   Object.assign(player,{x:0,z:room.start,az:0,pitch:0,y:footing(0,room.start)+eye})
+   doorway=doorways[id];room=interior(doorway.room??id);world=room.world;footing=room.footing
+   const at=doorway.rear?{...room.back,az:PI}:{x:0,z:room.start,az:0}
+   Object.assign(player,at,{pitch:0,y:footing(at.x,at.z)+eye})
    title.textContent=doorway.name
   })
  }
- function goOutside(){
+ function goOutside(rear=false){
   pass(()=>{
+   if(!!doorway.rear!==rear)doorway=doorways.find(d=>d.site===doorway.site&&!!d.rear===rear)
    const {x,z,turn}=doorway
    room=doorway=null;world=outside;footing=outdoors
    Object.assign(player,{x:x+1.15*sin(turn),z:z+1.15*cos(turn),az:turn+PI,pitch:0})
@@ -260,11 +262,11 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
   let moved=0
   if(size&&!busy){
    const d=(running?6.4:2.9)*dt/size,a=player.az,x=player.x,z=player.z
-   const onRamp=!room&&padHeight(x,z)===pad.y
    const dx=(s*cos(a)-f*sin(a))*d,dz=(-s*sin(a)-f*cos(a))*d
    advance(dx,dz)
-   if(onRamp&&player.z<pad.north+.35){player.az=0;takeOff();return}
-   if(room){if(dz>.5*d&&Math.abs(player.x)<.75&&player.z>room.start+.35)goOutside()}
+   const off=room?null:takeOffAt(x,z,player.x,player.z)
+   if(off!==null){player.az=off;takeOff();return}
+   if(room){if(dz>.5*d&&Math.abs(player.x)<.75&&player.z>room.start+.35)goOutside();else if(room.back&&dz<-.5*d&&Math.abs(player.x-room.back.x)<.75&&player.z<room.back.z-.35)goOutside(true)}
    else{const id=doorAhead(player.x,player.z,dx,dz);if(id>=0)goInside(id)}
    moved=hypot(player.x-x,player.z-z);travelled+=moved
    if(moved>1e-4&&!room)lightAround()

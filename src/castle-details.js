@@ -1,7 +1,8 @@
 import {living,PI,TAU,sin,cos,r,pick,tint,undisturbed,group,put,ball,box,soft,lump,rod,beam,cyl,hoop,wood,rock,metal,lit,flat,cone} from './core.js'
 import {person,orbAt,flowersIn} from './furniture.js'
 import {panel,blue,white,blooms,leaf} from './ornaments.js'
-import {pad} from './flight.js'
+import {castle} from './castle-routes.js'
+import {pad,rear} from './flight.js'
 import {height} from './map.js'
 
 const gold=0xe6b653,stone=0xe9d8b8,slate=0x304359,hedge=0x2f5a37
@@ -78,14 +79,43 @@ export function lakeDetails(){
   person(4.4,9,2.4,{coat:0x7c2f5a,skirt:0x7c2f5a,hat:0xf0dba6,hair:0xc98a3e});person(5.1,8.7,-2.2,{coat:0x24406b,trousers:0xf2ead5,hat:0x1c2330})
  })
 }
+const timber=0x7a4c2d,plank=0xb78a58
+function rail(a,b){const n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[2]-a[2])/1.5)),at=t=>a.map((v,i)=>v+(b[i]-v)*t);for(let i=0;i<=n;i++){const p=at(i/n);box(p[0],p[1]+.55,p[2],.15,1.25,.15,0x60432f)}for(const h of [.55,1.12])beam([a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]],.12,0x996c42)}
+// Terrace, back door and second ramp behind the castle, in world coordinates.
+export function rearRamp(){
+ const {y,z,half,front,back,foot,ground}=rear,door=castle.x+5.89,wall=castle.z+7.5
+ undisturbed(()=>{
+  // The door in the garden front, with a small roof and two lanterns.
+  group(door,ground,wall,0,()=>{
+   for(const s of [-1,1]){stone2(s*.9,1.3,.3,.3,2.6,.5);box(s*.38,1.2,.4,.74,2.4,.14,0x71412b);box(s*.38,.6,.49,.66,.09,.04,slate,metal);box(s*.38,1.9,.49,.66,.09,.04,slate,metal)}
+   hoop(.14,1.2,.51,.09,.025,gold);stone2(0,2.72,.35,2.3,.26,.7);box(0,3,.55,2.5,.12,1.2,slate,metal,.28)
+   soft(0,.07,1.1,2.2,.14,1.1,0xb5a78f,rock)
+  })
+  for(const s of [-1,1])group(door+s*1.9,ground,wall+.9,0,()=>lampion(0,0))
+  // Low balustrade with roses along the drop, open towards the ramp.
+  for(let x=-86;x<=-57;x+=.55)cyl(x,ground+.5,376.7,.09,.72,stone,rock)
+  stone2(-71.5,ground+.1,376.7,29.6,.16,.42);stone2(-71.5,ground+.92,376.7,29.6,.14,.46)
+  for(const x of [-86.3,-78,-70,-62,-56.7]){stone2(x,ground+.6,376.7,.6,1.2,.6);for(let i=0;i<8;i++)put(ball,flat,x+.2*cos(i*2.4),ground+1.3+.05*(i%3),376.7+.2*sin(i*2.4),.13,.12,.13,pick(blooms))}
+  for(const x of [-74,-67])group(x,ground+.1,375.9,PI,()=>bench(0,0,0))
+  // Deck, supports down to the rock and the stairs in line behind it.
+  for(let x=back+.2;x<front;x+=.4)box(x,y-.09,z,.385,.18,2*half,tint(front-x<1.2?0xd9b46a:plank,.88,1.08))
+  for(const v of [z-half+.25,z,z+half-.25]){beam([back,y-.32,v],[front,y-.32,v],.28,timber);for(const x of [front-.5,(front+back)/2,back+.5]){const b=height(x,v);beam([x,b-1,v],[x,y-.3,v],.32,timber);if(x<front-1)beam([x+.1,Math.max(b,y-3.6),v],[x+2.6,y-.4,v],.17,timber)}}
+  for(const s of [-1,1]){
+   const v=z+s*(half-.1);rail([back+.1,y,v],[front-.2,y,v]);rail([back+.1,y,z+s*1.15],[back+.1,y,v])
+   beam([foot,ground-.25,z+s*.95],[back,y-.25,z+s*.95],.2,timber);rail([foot+.1,ground,z+s*1.12],[back,y,z+s*1.12])
+   rod([front-.3,y,v],[front-.3,y+3.4,v],.05,0xf5f0e4);for(let i=0;i<5;i++)box(front-.3,y+3.1-.03*i,v-.3-i*.2,.03,.5-i*.08,.2,i%2?white:blue,flat);orbAt(front-.3,y+3.45,v,.09,.09,.09,gold,metal)
+  }
+  for(let i=0;i<12;i++){const t=(i+.5)/12;box(foot+(back-foot)*t,ground+(y-ground)*t-.06,z,(back-foot)/12+.06,.14,2.1,tint(plank,.88,1.08))}
+  for(const s of [-1,1])beam([front-3.1,y+.012,z+s*.75],[front-1.9,y+.012,z],.16,white,flat,.03);beam([front-5,y+.012,z],[front-2,y+.012,z],.16,white,flat,.03)
+ })
+}
 // Timber take-off ramp for paragliders, in world coordinates.
 export function launchRamp(){
- const oak=0x7a4c2d,plank=0xb78a58,{west,east,north,south,y,foot,ground,stairs,x:mid}=pad
+ const oak=timber,{west,east,north,south,y,foot,ground,stairs,x:mid}=pad
  undisturbed(()=>{
   for(let z=north+.2;z<south;z+=.4)box(mid,y-.09,z,east-west,.18,.385,tint(z-north<1.2?0xd9b46a:plank,.88,1.08))
   for(const x of [west+.25,mid,east-.25]){beam([x,y-.32,north],[x,y-.32,south],.28,oak);for(const z of [north+.5,(north+south)/2,south-.5]){const b=height(x,z);beam([x,b-1,z],[x,y-.3,z],.32,oak);if(z>north+1)beam([x,Math.max(b,y-3.6),z-.1],[x,y-.4,z-2.6],.17,oak)}}
   // The railing leaves the front edge and the stair landing open.
-  const rail=(a,b)=>{const n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[2]-a[2])/1.5)),at=t=>a.map((v,i)=>v+(b[i]-v)*t);for(let i=0;i<=n;i++){const p=at(i/n);box(p[0],p[1]+.55,p[2],.15,1.25,.15,0x60432f)}for(const h of [.55,1.12])beam([a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]],.12,0x996c42)}
   rail([west+.1,y,north+.2],[west+.1,y,south-.1]);rail([west+.1,y,south-.1],[east-.1,y,south-.1]);rail([east-.1,y,north+.2],[east-.1,y,stairs-1.2])
   const steps=15
   for(let i=0;i<steps;i++){const t=(i+.5)/steps;box(foot+(east-foot)*t,ground+(y-ground)*t-.06,stairs,(foot-east)/steps+.06,.14,2.1,tint(plank,.88,1.08))}

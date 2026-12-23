@@ -5,6 +5,7 @@ import {nearCastleRoad} from './castle-routes.js'
 import {closeUp} from './land.js'
 import {pierce} from './craters.js'
 import {cultivated} from './hamlets.js'
+import {border} from './foehrenau-plan.js'
 
 // Terrain tiles share their edge samples. Keep fine spacing at the original
 // meadow, across the rock steps in the stream and along the trading road.
@@ -116,7 +117,7 @@ function woods(xs,zs,tile,fir,foliage,trunk,timber){
   const s=r(.66,1.39)*(1-.44*smooth((y-24)/19))
   // Draw the colour first so that clearings leave all other trees unchanged.
   const c=tint(pick([0x365534,0x446835,0x36513c,0x4c692e,0x31543d]),.74,1.24)
-  if(cultivated(x,z))continue
+  if(cultivated(x,z)||border(x,z)<1)continue
   trees.push({x,y,z,s,c})
   // Bake soft contact shadows into the meadow without a world-sized shadow map.
   const ix=Math.round((x-xs[0])/dx),iz=Math.round((z-zs[0])/dz)

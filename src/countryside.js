@@ -5,6 +5,7 @@ import {lake,shore} from './castle-routes.js'
 import {roof,gable,windowFrame,masonry,oak,edge,dark,brass,iron} from './house.js'
 import {hamlets,meadowAt,cultivated,relief} from './hamlets.js'
 import {blooms,leaf,white,blue} from './ornaments.js'
+import {trees} from './foehrenau.js'
 import {pierce} from './craters.js'
 import {cow,haystack,flowerBox,hen} from './farm-school.js'
 
@@ -149,6 +150,10 @@ export function undergrowth(){
    const s=r(.95,1.75);add('t',crown,leafy,x,y-.1,z,s,s*r(.95,1.2),tint(pick([0x6f8f35,0x86973a,0xd0a02f,0xc9762a,0xe0b83a,0x57803a]),.85,1.12))
    rod([x,y-.4,z],[x,y+2.7*s,z],.15*s,0x5b4231,bark)
   })
+  for(const [x,z] of trees){
+   const s=r(.9,1.35),y=height(x,z);add('t',crown,leafy,x,y-.1,z,s,s*r(.95,1.2),tint(pick([0x6f8f35,0x86973a,0xd0a02f,0xc9762a]),.85,1.12))
+   rod([x,y-.4,z],[x,y+2.7*s,z],.15*s,0x5b4231,bark)
+  }
   for(const {geo,mat,items} of tiles.values()){
    const m=new T.InstancedMesh(geo,mat,items.length);items.forEach(([a,c],i)=>{m.setMatrixAt(i,a);m.setColorAt(i,c)});m.computeBoundingSphere();scene.add(m)
   }

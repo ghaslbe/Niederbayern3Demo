@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {PI,TAU,sin,cos,group,box,cyl,beam,put,ball,wood,rock,metal,lit,flat,hoop,scene} from './core.js'
 import {castle,lake,roads,stairs,shore} from './castle-routes.js'
-import {falkensteinDetails,lakeDetails,launchRamp} from './castle-details.js'
+import {falkensteinDetails,lakeDetails,launchRamp,rearRamp} from './castle-details.js'
 
 const ivory=0xfff4dd,sand=0xcfad7d,slate=0x304359,gold=0xe6b653,pine=0x284e35
 const spire=new T.ConeGeometry(1,1,12),hip=new T.CylinderGeometry(.65,1,1,4).rotateY(PI/4)
@@ -270,4 +270,5 @@ export function mountainCastles(){
  falkenstein()
  herreninsel()
  launchRamp()
+ rearRamp()
 }

@@ -1,7 +1,7 @@
 import {PI,TAU,sin,cos,r,pick,tint,put,box,soft,rod,beam,cyl,hoop,group,wood,rock,metal,lit,flat,cone} from './core.js'
 import {oak,edge,dark} from './house.js'
 import {panel,white} from './ornaments.js'
-import {shell,casement,candle,chandelier,person,orbAt,plate,flowersIn,fireplace,picture,landscapePainting,daylight} from './furniture.js'
+import {shell,entrance,casement,candle,chandelier,person,orbAt,plate,flowersIn,fireplace,picture,landscapePainting,daylight} from './furniture.js'
 import {knight} from './castle-details.js'
 
 const gold=0xe6b653
@@ -31,8 +31,10 @@ export function throneHall(){
   for(const z of [-1.5,1,3.5]){candle(s*3.1,.87,z,.3);candle(s*3.1,.87,z+.2,.22)}orbAt(s*3.1,1,2.2,.32,.16,.22,0x9c5326);flowersIn(s*3.1,.87,-.3)}
  person(4.1,-1,-PI/2,{coat:0x7c2f5a,skirt:0x7c2f5a,hair:0xc98a3e,sit:true});person(-4.1,2.1,PI/2,{coat:0x3c6b52,hat:0x24516a,beard:true,sit:true});person(-2.1,-.9,-PI/2,{coat:0xb0772e,hair:0x422718,sit:true})
  for(const z of [-6,0,6])chandelier(0,4.9,z,1.15,14)
- for(const s of [-1,1])picture(s*4.4,3.6,-10.95,0,1.9,2.3,landscapePainting)
- return {lights:[[0,5,.5,52],[0,4.6,-7,34],[0,4.6,7,30]],start:9,stone:true,ground:(x,z)=>Math.abs(x)<2.5&&z<-7.8?.37:Math.abs(x)<3.5&&z<-6.8?.2:0}
+ picture(4.4,3.6,-10.95,0,1.9,2.3,landscapePainting)
+ // Back door to the terrace, on the left behind the throne.
+ group(-4.4,0,0,PI,()=>entrance(11));picture(-4.4,4.2,-10.95,0,1.7,1.7,landscapePainting)
+ return {lights:[[0,5,.5,52],[0,4.6,-7,34],[0,4.6,7,30]],start:9,back:{x:-4.4,z:-9},stone:true,ground:(x,z)=>Math.abs(x)<2.5&&z<-7.8?.37:Math.abs(x)<3.5&&z<-6.8?.2:0}
 }
 export function mirrorHall(){
  const w=11,d=26,h=6.4

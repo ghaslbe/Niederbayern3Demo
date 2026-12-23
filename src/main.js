@@ -13,6 +13,8 @@ import {stroll} from './stroll.js'
 import {wayside,wildlife} from './wayside.js'
 import {countryside,undergrowth} from './countryside.js'
 import {river} from './river.js'
+import {foehrenau} from './foehrenau.js'
+import {halt,level,toWorld,plots} from './foehrenau-plan.js'
 import {house} from './house.js'
 import {yard} from './yard.js'
 import {details,ground,forest} from './land.js'
@@ -42,6 +44,7 @@ function start(){
  house();yard();civicBuildings()
  const rotor=village(),animateRiver=river(),{clearView,farGeo,spruceMat}=forest()
  wayside();details();mountainCastles();countryside();undergrowth();flush()
+ const rotors=[rotor,foehrenau()]
  const animateLife=wildlife()
  const soft=canvas(128),halo=soft.createRadialGradient(64,64,0,64,64,64)
  halo.addColorStop(0,'#fff');halo.addColorStop(.26,'#ffffff8a');halo.addColorStop(1,'#ffffff00')
@@ -71,12 +74,17 @@ function start(){
   const {x,z,turn:a}=sites[i],u=i===1?2.08:2.58
   chimneys.push([x+u*cos(a)-.85*sin(a),i===1?6.48:8.2,z-u*sin(a)-.85*cos(a)])
  }
+ for(const [i,u,v,h] of [[0,2.58,-.85,8.2],[1,2.08,-.85,6.48],[2,-3.31,-.94,8.36],[5,-1.64,-.57,5.94],[8,2.08,-.85,6.48]]){
+  const {x,z,turn:a}=plots[i];chimneys.push([x+u*cos(a)+v*sin(a),level+h,z-u*sin(a)+v*cos(a)])
+ }
  const smoke=chimneys.map(()=>Array.from({length:15},()=>sprite(0,0,0,1,0xeee7d7,.1)))
  const dust=Array.from({length:56},()=>sprite(r(-11,11),r(.3,4),r(-8,9),r(.04,.115),0xffde80,.5,true))
  const initial={az:-.444,tilt:.69,zoom:.90,x:-.88,z:1.55}
  const target={...initial},state={...initial}
  let day=true,lightness=1,span=14,overviewZoom=.42,selected=0,isOverview=false
  const depot={name:'Bahnhof',x:station.x,z:station.z-5,y:2.26,az:PI-.25,tilt:.53,size:23}
+ const [villageX,villageZ]=toWorld(0,19)
+ const neighbour={name:'Föhrenau',x:villageX,z:villageZ,y:level+1.5,az:halt.turn-.32,tilt:.72,size:64}
  const engine={name:'Dampflok',x:0,z:0,y:2,az:PI-.32,tilt:.57,size:14}
  let train=runTrain(0)
  const views=[
@@ -88,7 +96,8 @@ function start(){
   depot,engine,
   {name:'Handelsweg',x:-119,z:-40,y:8,az:-1.93,tilt:.49,size:102},
   {name:'Falkensteintreppe',x:-87,z:330,y:38,az:-2.42,tilt:.84,size:78},
-  {name:'Talweg nach Falkenstein',x:-94,z:250,y:17,az:-1.6,tilt:.94,size:154}
+  {name:'Talweg nach Falkenstein',x:-94,z:250,y:17,az:-1.6,tilt:.94,size:154},
+  neighbour
  ]
  let landscape=null
  const viewZoom=site=>span/site.size*Math.min(1,innerWidth/innerHeight/(site===views[0] ? .66 : 1.26))
@@ -164,7 +173,7 @@ function start(){
  }
  views.forEach((site,i)=>{
   const button=document.createElement('button')
-  button.textContent=site.name+([' (7)',' (8)',' (9)',' (B)',' (N)',' (J)',' (H)',' (T)','','',''][i])
+  button.textContent=site.name+([' (7)',' (8)',' (9)',' (B)',' (N)',' (J)',' (H)',' (T)','','','',' (V)'][i])
   button.onclick=()=>vista(site)
   menu.append(button)
  })
@@ -223,9 +232,10 @@ function start(){
  el('release').onclick=free
  const promenade=stroll({view,sun,clearView,step:sound.step,bang:sound.bang,shout:sound.shout,breeze:sound.breeze,groan:sound.groan,people:()=>walk.actors,shadowsChanged:()=>shadowDirty=true,onLeave:overview})
  function goForAWalk(ramp=false){
+  sunAway=null
   release();isOverview=false;selected=-1
   label('Spaziergang')
-  promenade.enter(state,ramp===true)
+  promenade.enter(state,ramp===true||ramp==='rear'?ramp:false)
  }
  el('stroll').onclick=goForAWalk
  addEventListener('resize',()=>promenade.resize())
@@ -238,7 +248,10 @@ function start(){
  const jump=document.createElement('button')
  jump.textContent='Gleitflug vom Falkenstein (P)'
  jump.onclick=()=>goForAWalk(true)
- if(matchMedia('(pointer:fine)').matches)menu.append(jump)
+ const jumpEast=document.createElement('button')
+ jumpEast.textContent='Gleitflug von der Burgterrasse (O)'
+ jumpEast.onclick=()=>goForAWalk('rear')
+ if(matchMedia('(pointer:fine)').matches)menu.append(jump,jumpEast)
  // Distance to a projected head-to-boots segment. Keep a minimum target for touch.
  function pickPerson(event){
   const px=innerHeight*camera.zoom/span
@@ -329,6 +342,7 @@ function start(){
   if(e.ctrlKey||e.metaKey||e.altKey)return
   if(promenade.active){promenade.key(e);return}
   if(e.code==='KeyG'){goForAWalk();return}
+  if(e.code==='KeyO'){goForAWalk('rear');return}
   if(e.code==='KeyP'){goForAWalk(true);return}
   if(/^(Key[WASDQERF]|ShiftLeft|ShiftRight)$/.test(e.code)){keys.add(e.code);return}
   if(e.key===' '&&document.activeElement.tagName==='BUTTON')return
@@ -338,12 +352,13 @@ function start(){
   if(e.code==='KeyT'){vista(engine);return}
   if(e.code==='KeyN'){vista(views[4]);return}
   if(e.code==='KeyJ'){vista(views[5]);return}
+  if(e.code==='KeyV'){vista(neighbour);return}
   if(e.code==='KeyB'){vista(views[3]);return}
   const actions={Escape:overview,'7':()=>vista(views[0]),'8':()=>vista(views[1]),'9':()=>vista(views[2]),'6':findCart.onclick,'1':()=>focus(0),'2':()=>focus(1),'3':()=>focus(2),'4':()=>focus(3),'5':()=>focus(4),'+':()=>zoom(1.16),'=':()=>zoom(1.16),'-':()=>zoom(.86),' ':reset,'0':reset,
    ArrowLeft:()=>rotate(.13,0),ArrowRight:()=>rotate(-.13,0),ArrowUp:()=>rotate(0,.09),ArrowDown:()=>rotate(0,-.09)}
   if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
  })
- let cameraHeight=landscape.y,last=0,shadowDirty=true,shadowTime=-1
+ let cameraHeight=landscape.y,last=0,shadowDirty=true,shadowTime=-1,sunAway=false
  function animate(ms){
   const t=ms*.001,dt=limit(t-last,0,.09);last=t
   train=runTrain(dt)
@@ -355,9 +370,10 @@ function start(){
    }
   }
   const timetable=el('timetable')
-  timetable.hidden=landscape!==depot&&landscape!==engine
+  timetable.hidden=landscape!==depot&&landscape!==engine&&landscape!==neighbour
   if(!timetable.hidden){
-   const line=(train.stopped?'Abfahrt':'Ankunft')+' in '+Math.ceil(train.remaining)+' s'
+   const board=landscape===depot?train.boards[0]:landscape===neighbour?train.boards[1]:train
+   const line=(board.stopped?'Abfahrt':'Ankunft')+' in '+Math.ceil(board.remaining)+' s'
    if(timetable.textContent!==line)timetable.textContent=line
   }
   walk(dt,lightness)
@@ -375,13 +391,22 @@ function start(){
   for(const key in state)state[key]+=(target[key]-state[key])*(1-Math.exp(-dt*15))
   const {az,tilt,x,z,zoom}=state
   if(promenade.active)promenade.update(dt,t,lightness)
-  else if(clearView(state))shadowDirty=true
+  else{
+   if(clearView(state))shadowDirty=true
+   // One detailed shadow map serves whichever village is in view.
+   const away=Math.hypot(state.x-villageX,state.z-villageZ)<70
+   if(away!==sunAway){
+    sunAway=away;shadowDirty=true
+    sun.target.position.set(away?villageX:0,away?level:0,away?villageZ:0)
+    sun.position.set(-22,38.5,19.25).add(sun.target.position);sun.target.updateMatrixWorld()
+   }
+  }
   if(shadowDirty&&t-shadowTime>.25){
    renderer.shadowMap.needsUpdate=true
    shadowDirty=false;shadowTime=t
   }
   animateRiver(t);animateLife(t,lightness)
-  rotor.rotation.z=.53+t*.23
+  rotors.forEach((wings,i)=>wings.rotation.z=.53+i+t*(.23-.03*i))
   const landmark=!isOverview&&sites[selected]?.size?sites[selected]:null
   const aim=(landscape||landmark)?.y??(following?following.root.position.y+.97:
    1.12+Math.max(0,height(x,z))+Math.max(0,1-Math.hypot(x-sites[2].x,z-sites[2].z)/7)*1.46)

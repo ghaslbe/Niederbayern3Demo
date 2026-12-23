@@ -33,7 +33,7 @@ export function planters(x,y,z){
   put(ball,flat,u,v+.12,z+r(-.12,.14),.077,.073,.086,pick([0xe43721,0xffd376,0xff6722]))
  }
 }
-function timberHome(inn){
+export function timberHome(inn){
  const h=inn?5.06:3.34,length=inn?8:7,w=length/2
  shade(0,0,length*.87,4.5,.92);shade(0,1.9,length*.68,2,.97)
  box(0,h/2,0,length,h,4.6,inn?0xffdda1:0xfff0cc,rock)
@@ -82,7 +82,7 @@ function fence(x,z,length,n,angle=0){
   for(const y of [.48,.91])beam([-length/2-.14,y,0],[length/2+.14,y,0],.122,edge)
  })
 }
-function farm(){
+export function farm(){
  timberHome(false)
  for(let s of [-1,1]){
   fence(3.43*s,4.99,3.56,3)
@@ -105,7 +105,7 @@ function farm(){
  }
  farmDetails()
 }
-function inn(){
+export function inn(name){
  timberHome(true)
  // A walking path between the benches leaves the cart road outside the yard.
  for(let i=0;i<14;i++){
@@ -151,9 +151,9 @@ function inn(){
   })
   barrel(4.62*s,2.47);barrel(4.57*s,1.56)
  }
- innDetails(slate)
+ innDetails(slate,name)
 }
-function mill(){
+export function mill(){
  shade(0,0,3.99,3.91,.96)
  put(cone,rock,0,3.17,0,2.27,6.35,2.27,0xffebc0)
  for(let j=0;j<3;j++)for(let i=0;i<17;i++)group(0,0,0,(i+j*.5)*TAU/17,()=>masonry(0,.198+j*.382,2.17-j*.044,.813,.37,.31))
@@ -184,7 +184,7 @@ function mill(){
  }
  windmillDetails()
 }
-function sails(){
+export function sails(site,y=0){
  // Build the four wings in hub coordinates so they rotate as one assembly.
  flush()
  const start=scene.children.length
@@ -202,14 +202,14 @@ function sails(){
  cyl(0,0,0,.383,.53,oak,wood,PI/2);cyl(0,0,.28,.237,.14,iron,metal,PI/2)
  cyl(0,0,.375,.104,.067,brass,metal,PI/2)
  flush()
- const rotator=new T.Group(),base=new T.Group(),site=sites[2]
+ const rotator=new T.Group(),base=new T.Group()
  for(const part of scene.children.slice(start)){part.castShadow=false;rotator.add(part)}
- base.position.set(site.x,0,site.z);base.rotation.y=site.turn
+ base.position.set(site.x,y,site.z);base.rotation.y=site.turn
  rotator.position.set(0,6.11,3.19);rotator.scale.setScalar(.85);base.add(rotator);scene.add(base)
  return rotator
 }
-function wheat(){
- group(24.92,0,-5.36,0,()=>{
+export function wheat(x,z){
+ group(x,0,z,0,()=>{
   for(let s of [-1,1]){
    fence(0,2.36*s,6.69,5)
    fence(3.33*s,0,4.72,4,PI/2)
@@ -224,8 +224,8 @@ function wheat(){
 }
 export function village(){
  for(const [index,fn] of [[1,farm],[2,mill],[3,inn]]){
-  const {x,z,turn}=sites[index];group(x,0,z,turn,fn)
+  const {x,z,turn}=sites[index];group(x,0,z,turn,()=>fn())
  }
- wheat()
- return sails()
+ wheat(24.92,-5.36)
+ return sails(sites[2])
 }

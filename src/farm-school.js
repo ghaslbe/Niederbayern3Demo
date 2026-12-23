@@ -1,13 +1,12 @@
 import * as T from 'three'
-import {living,PI,TAU,sin,cos,r,pick,tint,undisturbed,group,put,ball,box,soft,lump,rod,beam,cyl,hoop,log,shade,wood,rock,metal,lit,flat,cone} from './core.js'
+import {rise,living,PI,TAU,sin,cos,r,pick,tint,undisturbed,group,put,ball,box,soft,lump,rod,beam,cyl,hoop,log,shade,wood,rock,metal,lit,flat,cone} from './core.js'
 import {oak,edge,dark,brass,iron,masonry} from './house.js'
 import {sites,height,stream} from './map.js'
 import {panel,lettering,lantern,dormer,blooms,leaf,blue,white,copper} from './ornaments.js'
 
 // Place yard pieces in the coordinates of their building, resting on the terrain.
-function on(id,u,v,angle,fn){
- const {x,z,turn}=sites[id]
- group(u,Math.max(0,height(x+u*cos(turn)+v*sin(turn),z-u*sin(turn)+v*cos(turn))),v,angle,fn)
+function on(u,v,angle,fn){
+ group(u,rise(u,v,height),v,angle,fn)
 }
 export function flowerBox(x,y,z,w){
  box(x,y,z,w,.2,.28,oak)
@@ -124,7 +123,7 @@ export function farmDetails(){
    rod([0,4.5,.66],[0,2.95,.66],.014,0xd9b67c,flat)
    flowerBox(0,.98,.28,1.24)
   })
-  on(1,6.4,-.7,-.5,()=>{
+  on(6.4,-.7,-.5,()=>{
    // Hen house on legs with a little ramp.
    shade(0,0,1.15,.95)
    for(const x of [-.5,.5])for(const z of [-.36,.36])box(x,.24,z,.09,.48,.09,dark)
@@ -134,10 +133,10 @@ export function farmDetails(){
    beam([0,.5,.5],[0,.03,1.25],.05,edge,wood,.32)
    for(let i=1;i<5;i++)box(0,.5-.094*i+.04,.5+.15*i,.3,.03,.04,dark)
   })
-  for(const [x,z,a,c] of [[1.48,3.15,.5,0xb4562a],[-1.38,4.35,2.5,0xf6ead2],[-1.5,5.7,-.6,0x8d3f22],[1.62,5.65,3.6,0xf6ead2],[1.35,4.35,1.3,0xc98a3e]])on(1,x,z,a,()=>hen(c))
-  on(1,5.75,.75,.9,()=>hen(0x2e4f45,1.7))
-  on(1,1.1,-5.2,0,()=>haystack(.9));on(1,2.9,-6.1,0,()=>haystack(.75))
-  on(1,5.1,-4.1,.5,cow);on(1,7.4,-3.1,2.6,cow)
+  for(const [x,z,a,c] of [[1.48,3.15,.5,0xb4562a],[-1.38,4.35,2.5,0xf6ead2],[-1.5,5.7,-.6,0x8d3f22],[1.62,5.65,3.6,0xf6ead2],[1.35,4.35,1.3,0xc98a3e]])on(x,z,a,()=>hen(c))
+  on(5.75,.75,.9,()=>hen(0x2e4f45,1.7))
+  on(1.1,-5.2,0,()=>haystack(.9));on(2.9,-6.1,0,()=>haystack(.75))
+  on(5.1,-4.1,.5,cow);on(7.4,-3.1,2.6,cow)
  })
 }
 export function windmillDetails(){
@@ -160,10 +159,10 @@ export function windmillDetails(){
    rod([x,0,z],[x,h,z],.02,leaf,flat)
    for(let k=0;k<5;k++)put(ball,flat,x+.05*cos(k*2.4),h*(.45+k*.13),z+.05*sin(k*2.4),.08,.065,.08,pick([0xd8456b,0xf6b2c0,0x9b2f5c]))
   }
-  on(2,-3.5,.25,0,()=>{
+  on(-3.5,.25,0,()=>{
    shade(0,0,.9);millstone(0,.1,0,.62);millstone(.06,.29,.03,.58);millstone(.72,.5,.05,.55,0,0,PI/2-.25)
   })
-  on(2,-3.55,4.15,.55,()=>{
+  on(-3.55,4.15,.55,()=>{
    // Wheelbarrow loaded with flour.
    shade(0,0,1.15,.6)
    box(0,.5,0,1.05,.08,.66,edge);for(const s of [-1,1]){
@@ -173,7 +172,7 @@ export function windmillDetails(){
    sack(-.22,-.02,.5);sack(.27,.04,.5)
   })
   // Sheaves waiting beside the field.
-  for(const [u,v] of [[-3.7,-1.6],[-2.75,-2.75],[-4.3,-2.75]])on(2,u,v,r(0,2),()=>{
+  for(const [u,v] of [[-3.7,-1.6],[-2.75,-2.75],[-4.3,-2.75]])on(u,v,r(0,2),()=>{
    shade(0,0,.75)
    for(let k=0;k<15;k++){
     const a=k*TAU/15

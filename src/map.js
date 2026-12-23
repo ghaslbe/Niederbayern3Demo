@@ -1,4 +1,5 @@
 import {grade} from './castle-routes.js'
+import {lanes,yards,plateau,endLane,toWorld} from './foehrenau-plan.js'
 import {abs,hypot,sin,cos,smooth,noise} from './math.js'
 export const sites=[
  {name:'Holzfällerhütte',x:0,z:0,turn:0,az:-.444,y:2.2,radius:5},
@@ -61,6 +62,8 @@ export function eastLane(x){
  const bend=smooth((x-29)/34)
  return 3.36+1.17*sin(x*.28)*(1-bend)+bend*(13*sin(.047*x)-.32*(x-50)+4*sin(.11*x))
 }
+// The lane from Föhrenau ends where it meets the trading road.
+for(let v=20;v<70;v+=.1){const [x,z]=toWorld(0,v);if(z>=eastLane(x)){endLane(v);break}}
 export function westLane(x){
  // Skirt the farm's vegetable beds before descending to the bridge.
  const lane=-1.55-.87*sin((x+15)*.59)+.135*(x+14)
@@ -87,7 +90,7 @@ export function track(x,z){
   abs(z-schoolLane(x))+Math.max(0,-11-x,x-sites[6].x),
   abs(x-sites[5].x)+Math.max(0,z+11,-14-z),
   abs(x-sites[6].x)+Math.max(0,z+11,-18.3-z)):Infinity
- return Math.min(square,abs(dx)+Math.max(0,z-9),
+ return Math.min(square,lanes(x,z),abs(dx)+Math.max(0,z-9),
   abs(fork)+Math.max(0,-x-5.55,x-11.94),
   abs(west)+Math.max(0,x+8.46),
   abs(east)+Math.max(0,z-8.56,-z-6.7),
@@ -101,7 +104,7 @@ function innPath(x,z){
 }
 export function yard(x,z){
  const hut=Math.max(abs(x+1.05)*.81-6.1,abs(z-2.5)-3.08,hypot((x+1.12)*.66,z-2.28)-4.21)
- return Math.min(hut,
+ return Math.min(hut,yards(x,z),
   Math.max(abs(x+1)-2.4,abs(z+13)-1.74),
   Math.max(abs(x-11.2)-4.96,abs(z+15.3)-2.68),Math.abs(x+1.54)*1.61+Math.max(0,5.6-z,z-8.8)-.63,innPath(x,z),hypot((x+23.12)*.74,z-21.62)-3.99,hypot((x+22)*.76,z+5.46)-3.92,
   hypot((x-20)*.78,z+8.25)-3.78,hypot(x-9.95,(z-19.15)*.91)-4.77)
@@ -239,8 +242,8 @@ export function height(x,z){
  if(z> -25&&(x>78&&x<265&&z<92||x<0&&x> -130&&z>174&&z<396))return grade(x,z,terrain(x,z))
  if(z> -20)return terrain(x,z)
  const clearance=railClearance(x,z)
- if(clearance>36)return terrain(x,z)
- const bed=terrain(x,z)
+ const bed=x>60?plateau(x,z,terrain(x,z)):terrain(x,z)
+ if(clearance>36)return bed
  if(bank(x,z)<.2)return bed
  const blend=smooth((clearance-.7)/(z<railZ(x)?35:13))
  return bed+(railHeight(x)-bed)*(1-blend)*smooth((bank(x,z)-.2)/2.3)

@@ -40,8 +40,7 @@ function track(){
  // Planked level crossing on the north lane.
  for(let i=-4;i<=4;i++)box(-16.5,.216,railZ(-16.5)+i*.32,4,.136,.3,tint(oak))
 }
-function stationHouse(){
- group(station.x,0,station.z,0,()=>{
+export function stationHouse(){
   shade(0,0,9,5,.9)
   box(0,.18,-4.13,29,.46,4.27,0x96897b,rock)
   for(let i=-29;i<=29;i++)box(i*.49,.43,-6.04,.47,.12,.43,tint(0xe4c69e),rock)
@@ -85,14 +84,15 @@ function stationHouse(){
    box(x,3.45,-5,.38,.56,.38,ivory,lit)
    box(x,3.79,-5,.53,.14,.53,iron,metal)
   }
- })
+}
+export function nameBoard(name,{x,z,y=0,turn=0}){
  const sign=canvas(768,128)
  sign.fillStyle='#153535';sign.fillRect(0,0,768,128)
  sign.strokeStyle='#ffdfa3';sign.lineWidth=6;sign.strokeRect(6,6,756,116)
  sign.fillStyle='#ffefc7';sign.textAlign='center';sign.font='bold 86px Georgia'
- sign.fillText('WALDWEILER',384,94)
+ sign.fillText(name,384,94)
  const board=new T.Mesh(new T.PlaneGeometry(5.36,.89),new T.MeshBasicMaterial({map:texture(sign)}))
- board.rotation.y=PI;board.position.set(station.x,3.72,station.z-2.57);scene.add(board)
+ board.rotation.y=turn+PI;board.position.set(x-2.57*sin(turn),y+3.72,z-2.57*cos(turn));scene.add(board)
 }
 function locomotive(){
  box(0,1.18,0,7.46,.37,2.21,black,metal)
@@ -187,7 +187,7 @@ function vehicle(build,axles,radius){
  }}
 }
 export function railway(sprite){
- track();stationHouse();flush()
+ track();group(station.x,0,station.z,0,stationHouse);nameBoard('WALDWEILER',station);flush()
  const fleet=[
   vehicle(locomotive,[-2.2,-.8,.6,2],.685),
   vehicle(tender,[-1.16,1.16],.48),

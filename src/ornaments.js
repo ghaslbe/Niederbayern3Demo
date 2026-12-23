@@ -139,13 +139,13 @@ export function dormer(palette,x=0,y=0,z=0,horns=true){
   if(horns)antlers(0,6.31,2.12)
  })
 }
-export function innDetails(palette){
+export function innDetails(palette,name='Zum Goldenen Hirsch'){
  undisturbed(()=>{
   dormer(palette)
   weathercock(-3.7,7.1,0)
   // Name board hangs from the gallery, clear of the doorway below it.
   soft(0,2.67,3.62,3.72,.56,.07,dark)
-  panel(0,2.67,3.662,3.56,.42,lettering('Zum Goldenen Hirsch','#ffdc8c','#23443a','italic bold 66px Georgia'))
+  panel(0,2.67,3.662,3.56,.42,lettering(name,'#ffdc8c','#23443a','italic bold 66px Georgia'))
   for(const x of [-3.88,3.88])lantern(x,1.62,3.79)
   for(const x of [-1.28,1.28])lantern(x,1.72,3.79)
   wreath(0,2.06,2.72,.2)

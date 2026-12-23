@@ -1,4 +1,5 @@
 import {sites,stream,width,source,riverAxis,riverWidth,falls,tributaries,brookX,brookWidth} from './map.js'
+import {plots} from './foehrenau-plan.js'
 import {sin,cos,hypot,smooth} from './math.js'
 
 // Listener = ground point under the centre of the viewport. Orthographic camera
@@ -9,6 +10,8 @@ const emitters=[
  ['inn',3,-2.14,1.81,.46,15],
  ['wheel',4,-5,0,.68,13],
 ]
+// Both villages have an inn, a farm and bells; the closer one is heard.
+const closest=(index,x,z)=>plots.reduce((a,p)=>p.kind===index&&!p.plain&&hypot(p.x-x,p.z-z)<hypot(a.x-x,a.z-z)?p:a,sites[index])
 export function mix(state,span,day){
  const {x,z,az,zoom}=state
  const magnification=zoom*14/span
@@ -26,14 +29,14 @@ export function mix(state,span,day){
   }
  }
  for(const [id,index,u,v,level,radius] of emitters){
-  const site=sites[index]
+  const site=closest(index,x,z)
   locate(id,site.x+u-x,site.z+v-z,level,radius,1.9)
  }
  // The tower carries farther than the smaller bell on the school roof.
  for(const [name,index,zOffset,volume,reach] of [
   ['church',5,4.2,1.04,62],['school',6,0,.72,34]
  ]){
-  const site=sites[index]
+  const site=closest(index,x,z)
   locate(name,site.x-x,site.z+zOffset-z,volume*day,reach,3)
  }
  // A single pulse at the chopping block, sharing the same spatial falloff as steps.

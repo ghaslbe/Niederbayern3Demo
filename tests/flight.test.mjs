@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pad,padHeight,launch,glide,updraft,touchdown,brink,thermals,slope,escapes} from '../src/flight.js'
+import {pad,rear,takeOffAt,padHeight,launch,glide,updraft,touchdown,brink,thermals,slope,escapes} from '../src/flight.js'
 import {height} from '../src/map.js'
 
 const ground=(x,z)=>padHeight(x,z)??height(x,z)
 const away=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
-function follow(route){
- const s=launch(pad.x,pad.y+.6,pad.north-.8,0);let k=0,gap=Infinity
+function follow(route,s=launch(pad.x,pad.y+.6,pad.north-.8,0)){
+ let k=0,gap=Infinity
  for(let t=0;t<120&&!s.landed;t+=1/60){
   const [x,z]=route[k]
   if(Math.hypot(x-s.x,z-s.z)<11){if(++k===route.length)return {s,gap,arrived:true}}
@@ -19,6 +19,19 @@ test('the glider reaches the village from the ramp',()=>{
  const {s,gap,arrived}=follow([[-88,310],[-108,285],[-110,240],[-90,185],[-36,100],[0,28]])
  assert.ok(arrived,'came down at '+[s.x,s.y,s.z].map(n=>n.toFixed(0)))
  assert.ok(gap>2,'clearance '+gap.toFixed(1))
+})
+test('the terrace behind the castle leads to both villages',()=>{
+ const valley=[[0,366],[27,346],[40,322],[37,290],[42,240],[44,200]]
+ for(const goal of [[[30,110],[4,30]],[[54,92],[70,0],[110,-38],[150,-50]]]){
+  const {s,gap,arrived}=follow([...valley,...goal],launch(rear.front+.8,rear.y+.6,rear.z,rear.az))
+  assert.ok(arrived,'came down at '+[s.x,s.y,s.z].map(n=>n.toFixed(0)))
+  assert.ok(gap>2,'clearance '+gap.toFixed(1))
+ }
+ let last=height(rear.foot-.6,rear.z)
+ for(let x=rear.foot-.5;x<rear.front;x+=.5){const y=ground(x,rear.z);assert.ok(Math.abs(y-last)<.9);last=y}
+ assert.equal(takeOffAt(rear.front-.4,rear.z,rear.front-.2,rear.z),rear.az)
+ assert.equal(takeOffAt(rear.foot,rear.z,rear.foot+.1,rear.z),null)
+ assert.equal(takeOffAt(pad.x,pad.north+.5,pad.x,pad.north+.2),0)
 })
 test('steps lead up to the ramp without a ledge',()=>{
  let last=height(pad.foot+.6,pad.stairs)

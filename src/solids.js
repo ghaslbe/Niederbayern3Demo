@@ -4,6 +4,7 @@ import {bank,brookBank,crossing,stream,station,height} from './map.js'
 import {groundAt} from './walks.js'
 import {shore} from './castle-routes.js'
 import {padHeight} from './flight.js'
+import {level,border,toLocal} from './foehrenau-plan.js'
 import {abs,hypot} from './math.js'
 
 const cell=.2,half=4096,key=(i,j)=>(i+half)*8192+j+half
@@ -21,6 +22,7 @@ function deckAt(x,z){
  if(abs(z-185)<2&&x>-47.5&&x<-31.5)return 1.68
  if(abs(z-46)<2&&x>123.5&&x<166.5)return 6.08
  if(abs(x-station.x)<14.5&&abs(z-station.z+4.13)<2.13)return .41
+ if(border(x,z)<4){const [u,v]=toLocal(x,z);if(abs(u)<14.5&&abs(v+4.13)<2.13)return level+.41}
  return null
 }
 // Walking surface, including the bridges, doorsteps and railway platform.

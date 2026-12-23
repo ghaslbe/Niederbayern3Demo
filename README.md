@@ -8,7 +8,7 @@ Ein kleines, eigenständiges Three.js-Dorf zum Erkunden. Die Szene enthält mehr
 
 Südlich des Dorfes führt ein Weg vom Wirtshaus über eine hölzerne Flussbrücke zu zwei Wasserfällen. Drei weitere Bergbäche fließen durch die bewaldeten Vorberge. Darüber liegen ein Bergsee und mehrere schneebedeckte Bergzüge. Der Reisende zieht mit seiner Karre auf dem Handelsweg durch die Hügel im Westen und Osten.
 
-Am nördlichen Dorfrand hält alle 99 Spielsekunden eine Dampflok mit Kohletender und zwei Personenwagen. Nach zwölf Sekunden am Bahnsteig fährt der Zug weiter nach Osten. Die Bahnhofsansicht zeigt die Zeit bis zur nächsten Ankunft oder Abfahrt.
+Am nördlichen Dorfrand hält alle 118 Spielsekunden eine Dampflok mit Kohletender und zwei Personenwagen. Nach zwölf Sekunden am Bahnsteig fährt der Zug weiter nach Osten und hält dort noch einmal in Föhrenau, dem zweiten Dorf an der Strecke, mit eigenem Bahnhof, Wirtshaus, Kirche, Schule, Mühle und fünf weiteren Häusern. Die Bahnhofsansicht zeigt die Zeit bis zur nächsten Ankunft oder Abfahrt.
 
 Rund ums Dorf liegen Höfe, Almen, Felder, Weiden, Obstgärten und Kapellen. In den Bergen steht Schloss Falkenstein, im Osten das Schloss am See. Beide sind über Wege erreichbar.
 
@@ -53,12 +53,12 @@ Alternativ lässt sich die gebündelte Seite direkt mit `npm run build` erzeugen
 - `7` zeigt den Alpenblick, `8` die Holzbrücke und `9` die Wasserfälle. Der Handelsweg ist über die Ortsauswahl oben links erreichbar.
 - `B` zeigt die Bergtäler, `H` den Bahnhof und `T` folgt der Dampflok. Zwischen den Fahrten führt `T` zum Bahnhof.
 - `M` schaltet den Ton ein oder aus
-- `K` zeigt die Dorfkirche, `L` das Schulhaus, `N` Schloss Falkenstein und `J` das Schloss am See
-- `G` oder der Knopf mit dem Wanderer startet den Spaziergang, `P` den Gleitflug
+- `K` zeigt die Dorfkirche, `L` das Schulhaus, `N` Schloss Falkenstein, `J` das Schloss am See und `V` das Nachbardorf Föhrenau
+- `G` oder der Knopf mit dem Wanderer startet den Spaziergang, `P` und `O` den Gleitflug
 
 ### Spaziergang
 
-Der Spaziergang beginnt auf einem Weg beim Gebäude, das der Kamera am nächsten ist. Wer auf eine Haustür zugeht, betritt das Gebäude. Alle Häuser im Dorf, der Bahnhof und beide Schlösser haben einen Innenraum.
+Der Spaziergang beginnt auf einem Weg beim Gebäude, das der Kamera am nächsten ist. Wer auf eine Haustür zugeht, betritt das Gebäude. Alle Häuser in beiden Dörfern, die Bahnhöfe und beide Schlösser haben einen Innenraum.
 
 | Taste | Wirkung |
 |---|---|
@@ -79,6 +79,8 @@ Unterwegs steigen höchstens fünf Zombies in Tracht aus dem Boden. Sie sind lan
 
 `P` führt auf die Absprungrampe am Schloss Falkenstein. Zu Fuß ist sie über die Treppe neben dem Tor erreichbar. Wer über die Kante läuft, fliegt los. Zum Dorf geht es zuerst links durchs Tal.
 
+`O` führt auf die zweite Rampe an der Terrasse hinter der Burg. Zu Fuß geht es durch die Hintertür im Thronsaal hinaus. Von dort führt der Flug geradeaus ins Osttal und dann links hinaus nach Waldweiler oder Föhrenau.
+
 | Taste | Wirkung |
 |---|---|
 | `A` `D` | lenken |
@@ -98,7 +100,7 @@ Der Ton startet beim ersten Klick oder Tastendruck im Spiel. Neben Wasser, Mühl
 - `src/` enthält Spielszene, Innenräume, Figuren, Kamera, Steuerung, Gleitflug und Geräuschmischung.
 - `audio/` enthält die eingebetteten MP3-Quelldateien.
 - `build.mjs` bündelt die Anwendung als eigenständige `index.html`.
-- `tests/` enthält Tests für Landschaft, Gewässer, Geräusche, Wege, Figuren, Verkehr, Krater, Gleitflug und Zombies.
+- `tests/` enthält Tests für Landschaft, Gewässer, Geräusche, Wege, Figuren, Verkehr, Krater, Gleitflug, Zombies und Föhrenau.
 - `1797494154415.jpeg` ist die Bildvorlage des ursprünglichen Hauses.
 
 ## Veröffentlichung

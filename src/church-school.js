@@ -7,7 +7,7 @@ import {churchDetails} from './ornaments.js'
 import {schoolDetails} from './farm-school.js'
 
 const plaster=0xffefcf,trim=0xe7b673,copper=0x37786b,slate=0x414844
-function sign(x,y,z,w,h,text,color,bg){
+export function sign(x,y,z,w,h,text,color,bg,turn=0){
  const ctx=canvas(768,Math.round(768*h/w))
  const height=ctx.canvas.height
  ctx.fillStyle=bg;ctx.fillRect(0,0,768,height)
@@ -16,7 +16,7 @@ function sign(x,y,z,w,h,text,color,bg){
  ctx.font='bold '+Math.min(126,height*.73)+'px Georgia'
  ctx.fillText(text,384,height*.54,720)
  const face=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture(ctx)}))
- face.position.set(x,y,z);scene.add(face)
+ face.position.set(x,y,z);face.rotation.y=turn;scene.add(face)
 }
 // Arch outlines are built on the facade's local XY plane.
 function arch(y,r,z,color,material){
@@ -83,7 +83,7 @@ function steeple(){
  rod([0,15.78,0],[0,17.33,0],.083,brass,metal)
  rod([-.51,16.76,0],[.51,16.76,0],.084,brass,metal)
 }
-function church(){
+export function church(){
  shade(0,.15,5.47,6.98,.96)
  box(0,2.97,-.46,6.32,6.01,8.52,plaster,rock)
  box(0,.36,-.46,6.56,.81,8.66,0xa59687,rock)
@@ -118,7 +118,7 @@ function church(){
  }
  churchDetails()
 }
-function school(){
+export function school(){
  const tiles=[0xac4932,0xb7553d,0xc6613a,0x963c2b]
  shade(0,0,7.08,4.75,.97)
  box(0,2.58,0,9.81,5.25,5.24,0xffd692,rock)

@@ -4,13 +4,24 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 
 // Take-off ramp beside the gate of Falkenstein, in world coordinates.
 export const pad={x:-80,y:56,west:-82,east:-78,north:342.5,south:352,foot:-71.3,ground:51.9,stairs:350.5}
+// The second ramp starts from the terrace behind the castle and faces east.
+export const rear={y:55,z:375.6,half:2,front:-40.1,back:-49.6,foot:-55.2,ground:52,az:-Math.PI/2}
 export function padHeight(x,z){
+ if(Math.abs(z-rear.z)<=rear.half&&x>=rear.back&&x<=rear.front)return rear.y
+ if(Math.abs(z-rear.z)<1.1&&x>rear.foot&&x<rear.back)return rear.ground+(rear.y-rear.ground)*(x-rear.foot)/(rear.back-rear.foot)
  if(x>=pad.west&&x<=pad.east&&z>=pad.north&&z<=pad.south)return pad.y
  if(Math.abs(z-pad.stairs)<1.1&&x>pad.east&&x<pad.foot)return pad.y-(pad.y-pad.ground)*(x-pad.east)/(pad.foot-pad.east)
  return null
 }
+// Direction of take-off for a step from (x,z) over the front edge to (u,v).
+export function takeOffAt(x,z,u,v){
+ const y=padHeight(x,z)
+ if(y===pad.y&&z<=pad.south&&x<=pad.east&&v<pad.north+.35)return 0
+ if(y===rear.y&&x>=rear.back&&z>370&&u>rear.front-.35)return rear.az
+ return null
+}
 // Columns of rising air: position and radius. They carry a glider back up.
-export const thermals=[[-108,282,12],[-84,204,12],[-26,152,13],[32,96,13],[-4,40,12],[-62,-22,12],[44,-62,12],[128,2,13],[-118,96,13]]
+export const thermals=[[-108,282,12],[-84,204,12],[-26,152,13],[32,96,13],[-4,40,12],[-62,-22,12],[44,-62,12],[128,2,13],[-118,96,13],[34,292,12],[54,92,13]]
 export function updraft(x,z,above){
  let lift=0
  for(const [u,v,r] of thermals)lift=Math.max(lift,1-smooth((hypot(x-u,z-v)-r*.45)/(r*.55)))

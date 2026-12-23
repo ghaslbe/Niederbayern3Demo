@@ -1,11 +1,12 @@
 import {height,bank,brookBank,railClearance,track,crossing} from './map.js'
 import {nearCastleRoad,shore,castle} from './castle-routes.js'
+import {vacant} from './foehrenau-plan.js'
 import {hypot,abs} from './math.js'
 
 // Dry, open ground away from roads, rails, water and both castles.
 export function meadowAt(x,z,gap=1){
  return bank(x,z)>gap&&brookBank(x,z)>gap&&railClearance(x,z)>gap&&track(x,z)>1.6+gap&&!nearCastleRoad(x,z)&&
-  !(x>112&&x<264&&z>-22&&z<94&&shore(x,z)<1.12)&&!(abs(x-crossing.x)<6&&abs(z-crossing.z)<20)&&hypot(x-castle.x,z-castle.z)>34
+  !(x>112&&x<264&&z>-22&&z<94&&shore(x,z)<1.12)&&!(abs(x-crossing.x)<6&&abs(z-crossing.z)<20)&&hypot(x-castle.x,z-castle.z)>34&&vacant(x,z,gap)
 }
 // Rise across a circle, used to keep farm buildings off steep slopes.
 export function relief(x,z,radius){
