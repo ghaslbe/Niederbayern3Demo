@@ -222,7 +222,7 @@ function start(){
  function goForAWalk(){
   release();isOverview=false;selected=-1
   label('Spaziergang')
-  promenade.enter()
+  promenade.enter(state)
  }
  el('stroll').onclick=goForAWalk
  addEventListener('resize',()=>promenade.resize())

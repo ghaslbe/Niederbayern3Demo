@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {scene,C,V} from './core.js'
-import {sites,southLimit,roadEnd} from './map.js'
-import {front,isStone} from './walks.js'
+import {southLimit,roadEnd} from './map.js'
+import {isStone} from './walks.js'
+import {startNear} from './starts.js'
 import {footing,solids} from './solids.js'
 import {sin,cos,hypot,PI} from './math.js'
 
@@ -58,11 +59,14 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave}){
   sun.target.position.copy(centre);sun.position.copy(sunHome).add(centre)
   sun.target.updateMatrixWorld();shadowsChanged()
  }
- function enter(){
+ function enter(view){
   if(self.active)return
   clearView(null);world??=solids()
-  const inn=sites[3],[x,z]=front(3,9.3)
-  Object.assign(player,{x,z,az:inn.turn,pitch:.1,y:footing(x,z)+eye})
+  const {building,x,z,az}=startNear(view,(x,z)=>!world.blocked(x,z))
+  const y=footing(x,z)+eye
+  // Look up towards a castle on its hill, almost level at a village house.
+  const pitch=building.grand?clampTo(Math.atan2(building.y+6-y,hypot(x-building.x,z-building.z)),.6):.1
+  Object.assign(player,{x,z,az,pitch,y})
   fog=[scene.fog.near,scene.fog.far];scene.fog.near=45;scene.fog.far=640
   self.active=true;sky.visible=true;keys.clear();sway=0
   document.body.classList.add('strolling');hint.hidden=false
