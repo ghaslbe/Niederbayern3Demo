@@ -40,6 +40,9 @@ Alternativ lässt sich die gebündelte Seite direkt mit `npm run build` erzeugen
 - `B` zeigt die Bergtäler, `H` den Bahnhof und `T` folgt der Dampflok. Zwischen den Fahrten führt `T` zum Bahnhof.
 - `M` schaltet den Ton ein oder aus
 - `G` oder der Knopf mit dem Wanderer startet den Spaziergang in Ich-Perspektive, auf einem Weg beim Gebäude, das der Kamera am nächsten ist: `WASD` zum Gehen, Maus zum Umsehen, `Umschalt` zum Rennen, `N` für Tag und Nacht. `Esc` führt zurück zur Dorfansicht.
+- Wer beim Spaziergang auf eine Haustür zugeht, betritt das Gebäude. Alle Häuser, der Bahnhof und beide Schlösser haben einen Innenraum.
+- `G` holt während des Spaziergangs eine alte Vorderladerbüchse hervor und steckt sie wieder weg. Klick oder Leertaste schießt Krater in den Boden, Löcher in Wände und Fontänen ins Wasser. Mehrere Treffer an einer Stelle vergrößern den Krater, die ältesten von 48 Kratern wachsen wieder zu. Tiere bleiben unbehelligt, getroffene Leute rufen nur empört „Spinnst du?!“.
+- `P` führt auf die Absprungrampe am Schloss Falkenstein, die auch zu Fuß über die Treppe neben dem Tor erreichbar ist. Wer über die Kante läuft, gleitet mit dem Schirm frei durch die Landschaft: `A`/`D` lenken, `W` schneller, `S` bremsen, Maus umsehen. Aufsteigende Lichtpunkte zeigen Aufwind. `Esc` im Flug setzt einen auf dem nächsten Weg ab. Landen geht überall auf begehbarem Boden, Felswänden weicht der Schirm aus, und an jedem steilen Abhang startet `F` einen neuen Flug.
 
 Der Ton startet beim ersten Klick oder Tastendruck im Spiel. Neben Wasser, Mühlen, Wald, Schritten und Axtschlägen hört man in der Nähe der Bahn die Dampfstöße, das Rollen der Wagen und die Lokpfeife.
 

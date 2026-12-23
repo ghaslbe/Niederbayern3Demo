@@ -39,7 +39,7 @@ function wreath(x,y,z,size,flowers=true,lying=false){
   }
  })
 }
-function antlers(x,y,z){
+export function antlers(x,y,z){
  group(x,y,z,0,()=>{
   soft(0,-.04,0,.22,.3,.06,oak)
   for(const s of [-1,1]){
@@ -50,7 +50,7 @@ function antlers(x,y,z){
   }
  })
 }
-function weathercock(x,y,z){
+export function weathercock(x,y,z){
  group(x,y,z,.5,()=>{
   cyl(0,.5,0,.03,1.1,iron,metal)
   for(const a of [0,PI/2])beam([-.3*cos(a),.62,-.3*sin(a)],[.3*cos(a),.62,.3*sin(a)],.03,iron,metal)

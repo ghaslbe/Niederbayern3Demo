@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {PI,TAU,sin,cos,group,box,cyl,beam,put,ball,wood,rock,metal,lit,flat,hoop,scene} from './core.js'
 import {castle,lake,roads,stairs,shore} from './castle-routes.js'
+import {falkensteinDetails,lakeDetails,launchRamp} from './castle-details.js'
 
 const ivory=0xfff4dd,sand=0xcfad7d,slate=0x304359,gold=0xe6b653,pine=0x284e35
 const spire=new T.ConeGeometry(1,1,12),hip=new T.CylinderGeometry(.65,1,1,4).rotateY(PI/4)
@@ -43,6 +44,8 @@ function access(){
     if(!stair)return
     if(inset)for(const [a,b] of [[0,0],[len,rise]])stone(0,b-.2,a,4.14,.6,4.14,0xcbbb9e)
     for(const s of [-1,1]){
+     // The last few steps open towards the take-off ramp.
+     if(s<0&&i===path.length-1)continue
      const px=s*1.77
      // Keep the turning squares open on the inside and wrap the outer corners.
      let start=inset?1.77:0,end=len-start
@@ -71,7 +74,11 @@ function access(){
      }
      for(const dy of [.59,1.22])beam([px,dy,start],[px,rise+dy,end],.125,0x795237)
     }
-    if(inset)lamp(-1.78,0,0)
+    if(inset){
+     // Stand the lamp opposite the incoming path, never across it.
+     const [px,pz]=path[i-2]??[x,z],a=Math.atan2(u-x,v-z)
+     lamp((px-x)*cos(a)-(pz-z)*sin(a)<-.01?1.78:-1.78,0,0)
+    }
    })
   }
  }
@@ -193,6 +200,7 @@ function falkenstein(){
   tower(14,-6,2,18)
   tower(-3,1,1.52,20)
   stone(0,.1,4,3.8,.15,9,0xdac6a0)
+  falkensteinDetails()
  })
 }
 function herreninsel(){
@@ -254,10 +262,12 @@ function herreninsel(){
   for(let i=-5;i<=5;i++)stone(i,4.32,-.02,.16,1,.15)
   stone(0,3.83,-.65,10.6,.27,1.64)
   stone(0,4.87,-.02,10.6,.18,.33)
+  lakeDetails()
  })
 }
 export function mountainCastles(){
  access()
  falkenstein()
  herreninsel()
+ launchRamp()
 }

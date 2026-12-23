@@ -10,6 +10,8 @@ import {sites,height,crossing,roadEnd,falls,southLimit,station} from './map.js'
 import {residents} from './people.js'
 import {audioController} from './audio.js'
 import {stroll} from './stroll.js'
+import {wayside,wildlife} from './wayside.js'
+import {countryside,undergrowth} from './countryside.js'
 import {river} from './river.js'
 import {house} from './house.js'
 import {yard} from './yard.js'
@@ -39,7 +41,8 @@ function start(){
  scene.add(sky,sun)
  house();yard();civicBuildings()
  const rotor=village(),animateRiver=river(),{clearView,farGeo,spruceMat}=forest()
- details();mountainCastles();flush()
+ wayside();details();mountainCastles();countryside();undergrowth();flush()
+ const animateLife=wildlife()
  const soft=canvas(128),halo=soft.createRadialGradient(64,64,0,64,64,64)
  halo.addColorStop(0,'#fff');halo.addColorStop(.26,'#ffffff8a');halo.addColorStop(1,'#ffffff00')
  soft.fillStyle=halo;soft.fillRect(0,0,128,128)
@@ -218,11 +221,11 @@ function start(){
  const sound=audioController(el('sound'))
  const walk=residents(sound.step,sound.chop)
  el('release').onclick=free
- const promenade=stroll({view,sun,clearView,step:sound.step,shadowsChanged:()=>shadowDirty=true,onLeave:overview})
- function goForAWalk(){
+ const promenade=stroll({view,sun,clearView,step:sound.step,bang:sound.bang,shout:sound.shout,breeze:sound.breeze,people:()=>walk.actors,shadowsChanged:()=>shadowDirty=true,onLeave:overview})
+ function goForAWalk(ramp=false){
   release();isOverview=false;selected=-1
   label('Spaziergang')
-  promenade.enter(state)
+  promenade.enter(state,ramp===true)
  }
  el('stroll').onclick=goForAWalk
  addEventListener('resize',()=>promenade.resize())
@@ -232,6 +235,10 @@ function start(){
  findCart.textContent='Reisender mit Karre (6)'
  findCart.onclick=()=>{if(onRoad())follow(traveller)}
  menu.append(findCart)
+ const jump=document.createElement('button')
+ jump.textContent='Gleitflug vom Falkenstein (P)'
+ jump.onclick=()=>goForAWalk(true)
+ if(matchMedia('(pointer:fine)').matches)menu.append(jump)
  // Distance to a projected head-to-boots segment. Keep a minimum target for touch.
  function pickPerson(event){
   const px=innerHeight*camera.zoom/span
@@ -322,6 +329,7 @@ function start(){
   if(e.ctrlKey||e.metaKey||e.altKey)return
   if(promenade.active){promenade.key(e);return}
   if(e.code==='KeyG'){goForAWalk();return}
+  if(e.code==='KeyP'){goForAWalk(true);return}
   if(/^(Key[WASDQERF]|ShiftLeft|ShiftRight)$/.test(e.code)){keys.add(e.code);return}
   if(e.key===' '&&document.activeElement.tagName==='BUTTON')return
   const landmark=sites.findIndex(site=>site.key&&e.code==='Key'+site.key)
@@ -372,7 +380,7 @@ function start(){
    renderer.shadowMap.needsUpdate=true
    shadowDirty=false;shadowTime=t
   }
-  animateRiver(t)
+  animateRiver(t);animateLife(t,lightness)
   rotor.rotation.z=.53+t*.23
   const landmark=!isOverview&&sites[selected]?.size?sites[selected]:null
   const aim=(landscape||landmark)?.y??(following?following.root.position.y+.97:
@@ -389,12 +397,12 @@ function start(){
   }
   camera.position.copy(center).addScaledVector(V(sin(az)*cos(pitch),sin(pitch),cos(az)*cos(pitch)),580)
   camera.lookAt(center);camera.zoom=zoom;camera.updateProjectionMatrix()
-  const walking=promenade.active,{player}=promenade
+  const walking=promenade.active,{player}=promenade,ear=promenade.ear()
   el('rose').setAttribute('transform','rotate('+((walking?player.az:az)*180/PI)+')')
   lightness+=((day?1:0)-lightness)*(1-Math.exp(-dt*3.1))
   const l=lightness
   // On foot the ears are at the player, as close as the nearest zoom.
-  sound.update(walking?{x:player.x,z:player.z,az:player.az,tilt,zoom:1.9*span/14}:state,span,l,train,selected)
+  sound.update(walking?{...ear,tilt,zoom:ear.near*span/14}:state,span,l,train,selected)
   sky.color.set(0x7390cf).lerp(C(0xfff9f1),l)
   sky.groundColor.set(0x584671).lerp(C(0x998493),l)
   sky.intensity=.93+.59*l
@@ -417,7 +425,12 @@ function start(){
    s.position.y+=dt*.15*cos(t*.85+i);s.position.x+=dt*.19*sin(.58*t+i)
    s.material.opacity=(.5+.5*cos(t*1.4+i))*(.97-.49*l)
   })
-  renderer.render(scene,walking?promenade.camera:camera)
+  renderer.render(promenade.scene??scene,walking?promenade.camera:camera)
+  const held=promenade.overlay
+  if(held){
+   // Draw the rifle on top, so that it never pokes into a wall.
+   renderer.autoClear=false;renderer.clearDepth();renderer.render(held.scene,held.camera);renderer.autoClear=true
+  }
   el('loading').hidden=true
   requestAnimationFrame(animate)
  }

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {PI,TAU,sin,cos,r,pick,tint,undisturbed,group,put,ball,box,soft,lump,rod,beam,cyl,hoop,log,shade,wood,rock,metal,lit,flat,cone} from './core.js'
+import {living,PI,TAU,sin,cos,r,pick,tint,undisturbed,group,put,ball,box,soft,lump,rod,beam,cyl,hoop,log,shade,wood,rock,metal,lit,flat,cone} from './core.js'
 import {oak,edge,dark,brass,iron,masonry} from './house.js'
 import {sites,height,stream} from './map.js'
 import {panel,lettering,lantern,dormer,blooms,leaf,blue,white,copper} from './ornaments.js'
@@ -9,7 +9,7 @@ function on(id,u,v,angle,fn){
  const {x,z,turn}=sites[id]
  group(u,Math.max(0,height(x+u*cos(turn)+v*sin(turn),z-u*sin(turn)+v*cos(turn))),v,angle,fn)
 }
-function flowerBox(x,y,z,w){
+export function flowerBox(x,y,z,w){
  box(x,y,z,w,.2,.28,oak)
  const n=Math.round(w/.11)
  for(let i=0;i<n;i++){
@@ -18,7 +18,7 @@ function flowerBox(x,y,z,w){
   put(ball,flat,u,v+.1,z+r(-.09,.12),.055,.055,.055,pick(blooms))
  }
 }
-function hen(color,comb=1){
+export const hen=living(function(color,comb=1){
  shade(0,0,.34)
  for(const s of [-1,1])rod([.02,0,s*.06],[0,.16,s*.05],.012,0xe0983a,flat)
  lump(0,.27,0,.2,.14,.13,color,flat)
@@ -26,8 +26,8 @@ function hen(color,comb=1){
  lump(.16,.4,0,.075,.11,.07,color,flat)
  box(.17,.52,0,.09*comb,.07*comb,.03,0xd52f22,flat)
  box(.25,.42,0,.07,.03,.03,0xf0a93c,flat)
-}
-function cow(){
+})
+export const cow=living(function(){
  const coat=0xa9552c
  shade(0,0,1.35,.72)
  soft(0,.98,0,1.55,.68,.64,coat,flat)
@@ -45,8 +45,8 @@ function cow(){
  rod([-.78,1.22,0],[-.86,.62,0],.025,coat,flat);lump(-.86,.55,0,.05,.1,.05,white,flat)
  hoop(.86,1.2,0,.24,.03,0x8b2f22,0,PI/2,0,flat)
  put(cone,metal,.92,.93,0,.075,.13,.075,brass)
-}
-function haystack(size){
+})
+export function haystack(size){
  shade(0,0,size*1.4)
  put(cone,wood,0,size*.8,0,size*.8,size*1.6,size*.8,0xe0b04d)
  lump(0,size*1.65,0,size*.55,size*.32,size*.55,0xe9bd5c,wood)
@@ -184,13 +184,13 @@ export function windmillDetails(){
   })
  })
 }
-function duck(x,z,a,drake){
+const duck=living(function(x,z,a,drake){
  group(x,-.17,z,a,()=>{
   lump(0,.1,0,.25,.13,.15,drake?0xb9b3a8:0x9a7044,flat);lump(-.22,.17,0,.09,.06,.07,drake?0x2a2824:0x6d4c2c,flat)
   lump(.19,.27,0,.085,.1,.08,drake?0x1f6b45:0x8a623a,flat);box(.29,.25,0,.12,.035,.075,0xf0ac34,flat)
   if(drake)hoop(.17,.19,0,.07,.018,white,PI/2,0,0,flat)
  })
-}
+})
 export function watermillDetails(){
  undisturbed(()=>{
   const {x,z}=sites[4]

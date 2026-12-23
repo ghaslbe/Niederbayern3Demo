@@ -3,6 +3,7 @@ import {scene,PI,TAU,r,abs,sin,cos,tint,canvas,texture,flush,group,box,soft,cyl,
 import {station,railHeight,railZ,stream} from './map.js'
 import {brass,iron,oak,dark,edge,roof,gable,windowFrame} from './house.js'
 import {service} from './timetable.js'
+import {engineDetails,tenderDetails,coachDetails} from './train-details.js'
 
 const black=0x202126,red=0xb32c20,green=0x164537,ivory=0xffdf9a
 function track(){
@@ -125,6 +126,7 @@ function locomotive(){
   box(-2.55,1.96,s*1.21,.68,.31,.05,red,metal)
  }
  soft(-2.54,3.62,0,2.54,.26,2.74,black,metal)
+ engineDetails()
 }
 function tender(){
  box(0,1.07,0,3.68,.37,2.15,red,metal)
@@ -132,8 +134,9 @@ function tender(){
  box(0,2.42,0,3.76,.084,2.32,brass,metal)
  box(0,2.47,0,3.59,.05,2.17,black,metal)
  for(let i=0;i<98;i++)lump(r(-1.64,1.64),r(2.46,2.69),r(-.91,.91),.22,.19,.23,tint(0x262528))
+ tenderDetails()
 }
-function coach(color){
+function coach(color,number){
  box(0,1.09,0,8.13,.37,2.36,black,metal)
  box(0,2.29,0,7.66,2.19,2.32,color)
  for(const s of [-1,1]){
@@ -150,6 +153,7 @@ function coach(color){
  soft(0,3.46,0,8.15,.28,2.81,0x38383b,metal)
  soft(0,3.65,0,7.55,.19,1.67,0x525358,metal)
  for(const x of [-2,0,2])cyl(x,3.78,0,.17,.18,black,metal)
+ coachDetails(color,number)
 }
 function vehicle(build,axles,radius){
  const root=new T.Group()
@@ -187,8 +191,8 @@ export function railway(sprite){
  const fleet=[
   vehicle(locomotive,[-2.2,-.8,.6,2],.685),
   vehicle(tender,[-1.16,1.16],.48),
-  vehicle(()=>coach(0x224d42),[-2.92,-1.89,1.89,2.92],.48),
-  vehicle(()=>coach(0x742f26),[-2.92,-1.89,1.89,2.92],.48)
+  vehicle(()=>coach(0x224d42,2),[-2.92,-1.89,1.89,2.92],.48),
+  vehicle(()=>coach(0x742f26,1),[-2.92,-1.89,1.89,2.92],.48)
  ]
  const steam=Array.from({length:44},()=>sprite(0,0,0,1,0xe3ded3,.6))
  let seconds=0

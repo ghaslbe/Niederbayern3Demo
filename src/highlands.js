@@ -2,6 +2,9 @@ import * as T from 'three'
 import {scene,C,r,rand,pick,abs,sin,cos,smooth,noise,tint,pixels,texture,terrainSize} from './core.js'
 import {height,railTreeGap,bank,brookBank,track,westLane,eastLane,southLane,source,trailEnd,crossing} from './map.js'
 import {nearCastleRoad} from './castle-routes.js'
+import {closeUp} from './land.js'
+import {pierce} from './craters.js'
+import {cultivated} from './hamlets.js'
 
 // Terrain tiles share their edge samples. Keep fine spacing at the original
 // meadow, across the rock steps in the stream and along the trading road.
@@ -111,7 +114,10 @@ function woods(xs,zs,tile,fir,foliage,trunk,timber){
   if(abs(x-crossing.x)<9&&abs(z-crossing.z)<21)continue
   if(y>32+rand()*11||abs(height(x+1,z)-y)>1.16||abs(height(x,z+1)-y)>1.16)continue
   const s=r(.66,1.39)*(1-.44*smooth((y-24)/19))
-  trees.push({x,y,z,s,c:tint(pick([0x365534,0x446835,0x36513c,0x4c692e,0x31543d]),.74,1.24)})
+  // Draw the colour first so that clearings leave all other trees unchanged.
+  const c=tint(pick([0x365534,0x446835,0x36513c,0x4c692e,0x31543d]),.74,1.24)
+  if(cultivated(x,z))continue
+  trees.push({x,y,z,s,c})
   // Bake soft contact shadows into the meadow without a world-sized shadow map.
   const ix=Math.round((x-xs[0])/dx),iz=Math.round((z-zs[0])/dz)
   for(let j=Math.max(0,iz-7);j<=Math.min(zs.length-1,iz+7);j++)for(let i=Math.max(0,ix-7);i<=Math.min(nx-1,ix+7);i++){
@@ -128,6 +134,8 @@ function woods(xs,zs,tile,fir,foliage,trunk,timber){
   crowns.setMatrixAt(i,m);crowns.setColorAt(i,c)
   m.setPosition(x,y+.7*s,z);stems.setMatrixAt(i,m)
  })
+ // Dense boughs reach the ground, so walkers go around the whole tree.
+ crowns.userData.thicket=1.95
  scene.add(crowns,stems)
 }
 export function highlands(spruce,spruceMat){
@@ -136,7 +144,7 @@ export function highlands(spruce,spruceMat){
   return [a,a,a]
  }))
  grain.wrapS=grain.wrapT=T.MirroredRepeatWrapping
- const land=new T.MeshLambertMaterial({map:grain,vertexColors:true}),dirt=roadMaterial()
+ const land=pierce(closeUp(new T.MeshLambertMaterial({map:grain,vertexColors:true}),11)),dirt=pierce(roadMaterial())
  const fir=firGeometry(),foliage=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const trunk=new T.CylinderGeometry(.13,.21,3.8,5),timber=new T.MeshLambertMaterial({color:0x503b28})
  for(let i=1;i<bands.length;i++)for(let j=1;j<bands.length;j++){

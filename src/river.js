@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {doorLeaf,scene,C,V,PI,TAU,r,rand,pick,abs,sin,cos,hypot,smooth,noise,tint,texture,pixels,flush,put,ball,flat,shade,group,rod,beam,box,soft,lump,hoop,rock,metal,cyl,wood} from './core.js'
 import {stream,width,height,track,sites,crossing,riverAxis,riverWidth,riverBank,waterLevel,falls,source,tributaries,brookX,brookWidth,brookLevel,brookBank} from './map.js'
+import {nearCastleRoad} from './castle-routes.js'
 import {roof,gable,windowFrame,masonry,oak,edge,dark,brass,iron} from './house.js'
 import {barrel} from './yard.js'
 import {watermillDetails} from './farm-school.js'
@@ -268,7 +269,8 @@ function banks(){
   const x=broad?a:stream(a)+s*(width(a)+d)
   const z=broad?riverAxis(a)+s*(riverWidth(a)+d):a
   if(track(x,z)<2.5||broad&&(abs(x-stream(z))<width(z)||brookBank(x,z)<.4))continue
-  const y=height(x,z),w=r(.13,broad?.89:1.55)
+  // Bury boulders that would otherwise poke through the castle bridge.
+  const y=height(x,z)-(nearCastleRoad(x,z)?5:0),w=r(.13,broad?.89:1.55)
   lump(x,y,z,w,w*r(.48,1.18),w*.81,tint(pick([0x827b71,0x93938b,0x565c60])))
   if(broad&&i%5===0)for(let k=0;k<8;k++){
    const h=r(.42,1.16)

@@ -1,5 +1,6 @@
 import {CatmullRomCurve3,Vector3} from 'three'
 import {sites,roadEnd,westLane,eastLane,northLane,schoolLane,millLane,height,stream} from './map.js'
+import {depthAt} from './craters.js'
 import {sin,cos,hypot,smooth,clamp} from './math.js'
 
 // Positions on the centre line of the open doorway, including the porch.
@@ -94,7 +95,7 @@ export function groundAt(x,z){
   if(d<end+.12)return path+((i===4 ? .214 : .174)-path)*(1-smooth((d-end+.11)/.23))
   if(path>0)return path
  }
- return height(x,z)
+ return height(x,z)-depthAt(x,z)
 }
 export function isStone(x,z){
  if(groundAt(x,z)>.035){

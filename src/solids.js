@@ -2,6 +2,8 @@ import * as T from 'three'
 import {scene,ball,flat,bark,cube,rounded} from './core.js'
 import {bank,brookBank,crossing,stream,station,height} from './map.js'
 import {groundAt} from './walks.js'
+import {shore} from './castle-routes.js'
+import {padHeight} from './flight.js'
 import {abs,hypot} from './math.js'
 
 const cell=.2,half=4096,key=(i,j)=>(i+half)*8192+j+half
@@ -14,22 +16,35 @@ function deckAt(x,z){
  }
  const d=z-crossing.z
  if(abs(x-crossing.x)<2.2&&abs(d)<crossing.span/2)return .175+1.6*(1-(2*d/crossing.span)**2)
+ const ramp=padHeight(x,z)
+ if(ramp!==null)return ramp
+ if(abs(z-185)<2&&x>-47.5&&x<-31.5)return 1.68
+ if(abs(z-46)<2&&x>123.5&&x<166.5)return 6.08
  if(abs(x-station.x)<14.5&&abs(z-station.z+4.13)<2.13)return .41
  return null
 }
 // Walking surface, including the bridges, doorsteps and railway platform.
-export function footing(x,z){
+export function outdoors(x,z){
  return Math.max(deckAt(x,z)??-Infinity,groundAt(x,z))
 }
-export function wet(x,z){
+export function soaked(x,z){
+ if(x>115&&x<260&&z>-18&&z<90&&shore(x,z)<1.06&&height(x,z)<4.45&&deckAt(x,z)===null)return true
  return deckAt(x,z)===null&&Math.min(bank(x,z),brookBank(x,z))<-.12
 }
 // Rasterise every static piece that crosses the height of a walking person.
 // Moving assemblies live in their own groups and are therefore left out.
-export function solids(){
- const cells=new Set(),shapes=/^(Box|RoundedBox|Icosahedron|Dodecahedron|Cylinder|Cone)Geometry$/
+export function solids(pieces=scene.children,footing=outdoors,wet=soaked){
+ const cells=new Set(),shapes=/^(Box|RoundedBox|Icosahedron|Dodecahedron|Cylinder|Cone|Sphere)Geometry$/
  const m=new T.Matrix4(),inv=new T.Matrix4(),low=.45,high=1.65
- for(const mesh of scene.children){
+ const thickets=new Map(),patch=(x,z)=>Math.floor(x/4)*4096+Math.floor(z/4)
+ for(const mesh of pieces){
+  if(mesh.userData.thicket){
+   for(let n=0;n<mesh.count;n++){
+    const a=mesh.instanceMatrix.array,x=a[n*16+12],z=a[n*16+14],r=a[n*16]*mesh.userData.thicket
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=patch(x+i*4,z+j*4);if(!thickets.has(k))thickets.set(k,[]);thickets.get(k).push(x,z,r*r)}
+   }
+   continue
+  }
   const {geometry:geo,material}=mesh
   if(!mesh.isInstancedMesh||material.transparent||geo===ball&&material===flat)continue
   if(geo!==cube&&geo!==rounded&&!shapes.test(geo.type))continue
@@ -74,7 +89,12 @@ export function solids(){
   }
  }
  const ring=Array.from({length:8},(_,i)=>[.24*Math.cos(i*Math.PI/4),.24*Math.sin(i*Math.PI/4)])
- const filled=(x,z)=>cells.has(key(Math.floor(x/cell),Math.floor(z/cell)))
+ const boughs=(x,z)=>{
+  const near=thickets.get(patch(x,z))
+  if(near)for(let i=0;i<near.length;i+=3)if((x-near[i])**2+(z-near[i+1])**2<near[i+2])return true
+  return false
+ }
+ const filled=(x,z)=>cells.has(key(Math.floor(x/cell),Math.floor(z/cell)))||boughs(x,z)
  return {filled,size:cells.size,
   blocked:(x,z)=>wet(x,z)||filled(x,z)||ring.some(([u,v])=>filled(x+u,z+v))}
 }

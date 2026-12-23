@@ -41,3 +41,27 @@ export function startNear(view,free=()=>true){
  const [x,z]=(building.grand?castleRoad:villageLane)(building,free)??villageLane(sites[3],free)
  return {building,x,z,az:Math.atan2(x-building.x,z-building.z)}
 }
+// Closest spot on any lane, castle road or stair, looking along it and as far
+// as possible in the direction of travel.
+export function nearestPath(x,z,az=0,free=()=>true){
+ let best=Infinity,found=null
+ const roadside=[]
+ for(const road of [...roads,stairs])for(let i=1;i<road.length;i++){
+  const [a,b]=road[i-1],[c,d]=road[i],n=Math.ceil(hypot(c-a,d-b))
+  for(let k=0;k<=n;k++)roadside.push([a+(c-a)*k/n,b+(d-b)*k/n])
+ }
+ for(const [u,v] of roadside){const d=hypot(u-x,v-z);if(d<best&&free(u,v)){best=d;found=[u,v]}}
+ search:for(let d=0;d<Math.min(best,420);d+=1)for(let i=0,n=Math.max(1,Math.round(d*4));i<n;i++){
+  const a=i*2*Math.PI/n,u=x+d*sin(a),v=z+d*cos(a)
+  if(track(u,v)<.6&&free(u,v)){found=[u,v];break search}
+ }
+ if(!found)return null
+ const [u,v]=found,on=(p,q)=>free(p,q)&&(track(p,q)<1.1||roadside.some(([a,b])=>hypot(a-p,b-q)<1.1))
+ let view=az,score=-Infinity
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12;let d=0
+  while(d<9&&on(u-sin(a)*(d+1),v-cos(a)*(d+1)))d++
+  const s=d+1.5*cos(a-az);if(s>score){score=s;view=a}
+ }
+ return {x:u,z:v,az:view}
+}

@@ -2,8 +2,13 @@ import * as T from 'three'
 import {scene,C,V} from './core.js'
 import {southLimit,roadEnd} from './map.js'
 import {isStone} from './walks.js'
-import {startNear} from './starts.js'
-import {footing,solids} from './solids.js'
+import {startNear,nearestPath} from './starts.js'
+import {outdoors,soaked,solids} from './solids.js'
+import {doorAhead,doorways,interior} from './interiors.js'
+import {meadow} from './meadow.js'
+import {rifle,targets} from './rifle.js'
+import {glider} from './glider.js'
+import {pad,padHeight,launch,glide,touchdown,brink,slope,escapes} from './flight.js'
 import {sin,cos,hypot,PI} from './math.js'
 
 const eye=1.64,stride=.78
@@ -33,14 +38,22 @@ void main(){vec3 n=normalize(d);float h=max(n.y,0.);
  return {sky,uniforms}
 }
 // First-person walk. The overview camera stays untouched and resumes on exit.
-export function stroll({view,sun,clearView,shadowsChanged,step,onLeave}){
+export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shout,people,breeze}){
  const camera=new T.PerspectiveCamera(66,1,.07,1300)
  camera.rotation.order='YXZ'
  const {sky,uniforms}=skyDome(),hint=document.getElementById('strollHint')
  const player={x:0,z:0,az:0,pitch:0,y:0},keys=new Set(),sunHome=sun.position.clone(),centre=V(0,0,0)
- let world,travelled=0,lastStep=0,drag=null,fog,sway=0
+ const curtain=document.getElementById('curtain'),title=document.getElementById('title')
+ let outside,turf,world,footing=outdoors,room=null,doorway=null,busy=false,travelled=0,lastStep=0,drag=null,fog,sway=0
+ const sight=document.getElementById('sight'),walkHint=hint.textContent
+ let gun=null,pressed=null,wings=null,obstacle=null,flight=null,settle=0,idle=0,brinkHint=false,raised=0,ended=-1e9
+ const orbit={az:0,pitch:0},from=V(0,0,0),turned=new T.Quaternion(),chase=V(0,0,0),aimed=V(0,0,0)
  scene.add(sun.target)
  function look(dx,dy){
+  if(flight){
+   // In the air the mouse circles the camera around the pilot.
+   orbit.az-=dx*.0032;orbit.pitch=clampTo(orbit.pitch+dy*.0025,.85);idle=0;return
+  }
   player.az-=dx*.0022
   player.pitch=clampTo(player.pitch-dy*.0022,1.45)
  }
@@ -59,10 +72,10 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave}){
   sun.target.position.copy(centre);sun.position.copy(sunHome).add(centre)
   sun.target.updateMatrixWorld();shadowsChanged()
  }
- function enter(view){
+ function enter(view,ramp=false){
   if(self.active)return
-  clearView(null);world??=solids()
-  const {building,x,z,az}=startNear(view,(x,z)=>!world.blocked(x,z))
+  clearView(null);world=outside??=solids();turf??=meadow(outside)
+  const {building,x,z,az}=ramp?{building:{},x:pad.x,z:pad.south-1.8,az:0}:startNear(view,(x,z)=>!world.blocked(x,z))
   const y=footing(x,z)+eye
   // Look up towards a castle on its hill, almost level at a village house.
   const pitch=building.grand?clampTo(Math.atan2(building.y+6-y,hypot(x-building.x,z-building.z)),.6):.1
@@ -73,25 +86,138 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave}){
   resize();lightAround();shadowsChanged();lock()
   document.activeElement?.blur?.()
  }
+ // The rifle is assembled the first time somebody asks for it.
+ function arm(on){
+  if(on)gun??=rifle(scene,{bang,thud:(x,z,hard)=>step(x,z,hard,2),shout,people,shadowsChanged})
+  if(on&&flight)return
+  gun?.toggle(on,room?.scene??scene,room?.root??scene)
+  sight.hidden=!on
+  brinkHint=false
+  hint.textContent=on?'Klick oder Leertaste schießen · G Büchse wegstecken · WASD gehen · Esc beenden':walkHint
+ }
+ function takeOff(){
+  arm(false)
+  wings??=glider(scene);obstacle??=targets(scene.children)
+  flight=launch(player.x-sin(player.az)*.6,footing(player.x,player.z)+.7,player.z-cos(player.az)*.6,player.az)
+  from.copy(camera.position);turned.copy(camera.quaternion);settle=1;raised=orbit.az=orbit.pitch=0;idle=9
+  wings.show(true);turf.hide();scene.fog.near=110
+  title.textContent='Gleitflug';hint.textContent='Links durchs Tal zum Dorf · A/D lenken · W schneller · S bremsen · Maus umsehen · Lichtpunkte tragen nach oben · Esc landen'
+ }
+ // Escape in the air sets the walker down on the closest path.
+ function endFlight(){
+  if(busy)return
+  ended=performance.now()
+  pass(()=>{
+   const s=flight;if(!s)return
+   const spot=nearestPath(s.x,s.z,s.az,free)
+   if(!spot){touchDown();return}
+   Object.assign(player,spot,{pitch:0,y:footing(spot.x,spot.z)+eye});ground()
+  })
+ }
+ function ground(){
+  flight=null;settle=0;wings.show(false);breeze?.(0);scene.fog.near=45;keys.clear();sway=0
+  title.textContent='Spaziergang';hint.textContent=walkHint;centre.x=Infinity;lightAround()
+ }
+ const stop=()=>{if(flight)endFlight();else if(performance.now()-ended>400)leave()}
+ const free=(x,z)=>Math.abs(x)<roadEnd-1&&z>-187&&z<southLimit-9&&!world.blocked(x,z)
+ function touchDown(){
+  const spot=touchdown(flight.x,flight.z,(x,z)=>free(x,z)&&hypot(...slope(x,z,outdoors))<.9&&escapes(x,z,free,outdoors)),wet=soaked(flight.x,flight.z)
+  Object.assign(player,{x:spot.x,z:spot.z,az:flight.az,pitch:0});player.y=footing(player.x,player.z)+eye
+  // On a steep face look out over the valley, not into the rock.
+  const gx=outdoors(spot.x+1,spot.z)-outdoors(spot.x-1,spot.z),gz=outdoors(spot.x,spot.z+1)-outdoors(spot.x,spot.z-1)
+  if(hypot(gx,gz)>1.5)player.az=Math.atan2(gx,gz)
+  flight=null;wings.show(false);breeze?.(0);scene.fog.near=45;keys.clear()
+  from.copy(camera.position);turned.copy(camera.quaternion);settle=1
+  title.textContent='Spaziergang';hint.textContent=wet?'Platsch! Zum Glück ist das Ufer nah. · '+walkHint:walkHint
+  step(player.x,player.z,false,2);centre.x=Infinity;lightAround()
+ }
+ const chest=V(0,0,0),heading=V(0,0,0)
+ function ahead(s,far){
+  chest.set(s.x,s.y+1.1,s.z);heading.set(-sin(s.az)*s.speed,s.vy,-cos(s.az)*s.speed).normalize()
+  return obstacle(chest,heading,far)
+ }
+ function fly(dt,time,light,turn,dive){
+  // Beyond the mapped valley the wind gently turns the glider back.
+  const s=flight,out=Math.abs(s.x)>roadEnd-14||s.z<-172||s.z>southLimit-24
+  if(out){const home=Math.atan2(s.x,s.z-100),d=Math.atan2(sin(home-s.az),cos(home-s.az));turn=clampTo(d*2,1)}
+  glide(s,dt,{turn,dive},outdoors,ahead)
+  s.x=clampTo(s.x,roadEnd-1);s.z=Math.max(-187,Math.min(southLimit-9,s.z))
+  player.x=s.x;player.z=s.z;player.az=s.az;player.y=s.y+eye
+  lightAround();wings.pose(s,time,dt,outdoors);breeze?.(Math.min(1,s.speed/19))
+  idle+=dt;if(idle>1.4){const k=Math.exp(-dt*1.8);orbit.az*=k;orbit.pitch*=k}
+  const a=s.az+orbit.az-s.bank*.25,p=.2+orbit.pitch,d=9.2+.12*(s.speed-11)
+  aimed.set(s.x,s.y+2.35,s.z)
+  chase.set(s.x+sin(a)*cos(p)*d,s.y+2.35+sin(p)*d,s.z+cos(a)*cos(p)*d)
+  // Lift the camera wherever rock would come between it and the pilot.
+  let need=0
+  for(const t of [.3,.5,.7,.85,1]){
+   const x=s.x+(chase.x-s.x)*t,z=s.z+(chase.z-s.z)*t
+   need=Math.max(need,(outdoors(x,z)+.8-aimed.y-(chase.y-aimed.y)*t)/t)
+  }
+  raised+=(Math.min(need,14)-raised)*(1-Math.exp(-dt*(need>raised?9:2)))
+  chase.y=Math.max(chase.y+raised,outdoors(chase.x,chase.z)+.7)
+  camera.position.copy(chase);camera.up.set(0,1,0);camera.lookAt(aimed);camera.rotateZ(s.bank*.16)
+  ease(dt);sky.position.copy(camera.position);camera.updateMatrixWorld();gun?.update(dt,light,0,0)
+  if(s.landed)touchDown()
+ }
+ // Glide between the view from the eyes and the one behind the pilot.
+ function ease(dt){
+  if(settle<=0)return
+  settle=Math.max(0,settle-dt*1.25)
+  const k=settle*settle*(3-2*settle)
+  camera.position.lerp(from,k);camera.quaternion.slerp(turned,k)
+ }
+ const fire=()=>{if(gun?.active&&!busy)gun.fire(camera,room?.scene??scene,room?.root??scene,!!room)}
  function leave(){
   if(!self.active)return
+  arm(false)
+  if(flight){flight=null;wings.show(false);breeze?.(0)}
+  settle=0
   self.active=false;sky.visible=false;keys.clear();drag=null
+  room=doorway=null;footing=outdoors;busy=false;curtain.classList.remove('shut');turf.hide()
   ;[scene.fog.near,scene.fog.far]=fog
   centre.set(0,0,0);sun.position.copy(sunHome);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld()
   document.body.classList.remove('strolling');hint.hidden=true
   if(locked())document.exitPointerLock()
   shadowsChanged();onLeave()
  }
+ // Fade through black while the scene behind the door changes over.
+ function pass(change){
+  busy=true;curtain.classList.add('shut')
+  setTimeout(()=>{
+   if(!self.active)return
+   change();shadowsChanged()
+   setTimeout(()=>{busy=false;curtain.classList.remove('shut')},90)
+  },190)
+ }
+ function goInside(id){
+  pass(()=>{
+   doorway=doorways[id];room=interior(id);world=room.world;footing=room.footing
+   Object.assign(player,{x:0,z:room.start,az:0,pitch:0,y:footing(0,room.start)+eye})
+   title.textContent=doorway.name
+  })
+ }
+ function goOutside(){
+  pass(()=>{
+   const {x,z,turn}=doorway
+   room=doorway=null;world=outside;footing=outdoors
+   Object.assign(player,{x:x+1.15*sin(turn),z:z+1.15*cos(turn),az:turn+PI,pitch:0})
+   player.y=footing(player.x,player.z)+eye
+   title.textContent='Spaziergang';centre.x=Infinity;lightAround()
+  })
+ }
  function resize(){
   camera.aspect=innerWidth/innerHeight
   camera.fov=camera.aspect<1?80:66
-  camera.updateProjectionMatrix()
+  camera.updateProjectionMatrix();gun?.resize()
  }
  function open(x,z){
-  if(Math.abs(x)>roadEnd||z<-188||z>southLimit-8)return false
+  if(!room&&(Math.abs(x)>roadEnd||z<-188||z>southLimit-8))return false
   // Escape from an obstacle is always allowed, for instance after a grid edge.
   return !world.blocked(x,z)||world.blocked(player.x,player.z)&&!world.filled(x,z)
  }
+ // Nobody stays trapped: with rock on all sides climbing out is allowed.
+ const boxedIn=here=>!room&&[0,1,2,3,4,5,6,7].every(i=>{const u=sin(i*PI/4)*.5,v=cos(i*PI/4)*.5;return footing(player.x+u,player.z+v)-here>.95||!open(player.x+u,player.z+v)})
  function advance(dx,dz){
   const from=footing(player.x,player.z),n=Math.max(1,Math.ceil(hypot(dx,dz)/.12))
   for(let i=0;i<n;i++){
@@ -100,7 +226,7 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave}){
     if(d<1e-5||!open(x,z))return false
     // Rock faces are too steep to climb, though walking down is fine.
     const here=footing(player.x,player.z)
-    if(footing(x+u/d*.5,z+v/d*.5)-here>.95)return false
+    if(footing(x+u/d*.5,z+v/d*.5)-here>.95&&!boxedIn(here))return false
     player.x=x;player.z=z;return true
    }
    const u=dx/n,v=dz/n
@@ -113,28 +239,46 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave}){
   const down=(...codes)=>codes.some(c=>keys.has(c))?1:0
   const f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),s=down('KeyD')-down('KeyA')
   player.az+=(down('ArrowLeft','KeyQ')-down('ArrowRight','KeyE'))*dt*1.9
+  if(flight){fly(dt,time,light,down('KeyA','ArrowLeft','KeyQ')-down('KeyD','ArrowRight','KeyE'),f);return}
   const running=down('ShiftLeft','ShiftRight'),size=hypot(f,s)
   let moved=0
-  if(size){
+  if(size&&!busy){
    const d=(running?6.4:2.9)*dt/size,a=player.az,x=player.x,z=player.z
-   advance((s*cos(a)-f*sin(a))*d,(-s*sin(a)-f*cos(a))*d)
+   const onRamp=!room&&padHeight(x,z)===pad.y
+   const dx=(s*cos(a)-f*sin(a))*d,dz=(-s*sin(a)-f*cos(a))*d
+   advance(dx,dz)
+   if(onRamp&&player.z<pad.north+.35){player.az=0;takeOff();return}
+   if(room){if(dz>.5*d&&Math.abs(player.x)<.75&&player.z>room.start+.35)goOutside()}
+   else{const id=doorAhead(player.x,player.z,dx,dz);if(id>=0)goInside(id)}
    moved=hypot(player.x-x,player.z-z);travelled+=moved
-   if(moved>1e-4)lightAround()
+   if(moved>1e-4&&!room)lightAround()
    const length=running?1.25:stride
-   if(travelled-lastStep>length){lastStep=travelled;step(player.x,player.z,isStone(player.x,player.z),2)}
+   if(travelled-lastStep>length){lastStep=travelled;const ear=self.ear();step(ear.x,ear.z,room?!!room.stone:isStone(player.x,player.z),2)}
   }
   sway+=((moved>1e-4?1:0)-sway)*(1-Math.exp(-dt*9))
   const ground=footing(player.x,player.z)+eye
   player.y+=(ground-player.y)*(1-Math.exp(-dt*13))
   camera.position.set(player.x,player.y+sway*.028*sin(travelled*PI*2/stride),player.z)
   camera.rotation.set(player.pitch,player.az,0)
+  ease(dt)
+  const edge=!room&&!gun?.active&&brink(player.x,player.z,player.az,outdoors)
+  if(edge!==brinkHint&&!gun?.active){brinkHint=edge;hint.textContent=edge?'F Gleitschirm öffnen und abspringen · '+walkHint:walkHint}
+  camera.updateMatrixWorld()
+  gun?.update(dt,light,sway,travelled)
   sky.position.copy(camera.position)
+  if(room)room.update(time,dt,light)
+  else turf.follow(player.x,player.z)
  }
  view.addEventListener('pointerdown',e=>{
   if(!self.active)return
-  drag=e;if(!locked()&&e.pointerType==='mouse')lock()
+  if(locked()){if(e.button===0)fire();return}
+  drag=pressed=e;if(e.pointerType==='mouse')lock()
  })
- addEventListener('pointerup',()=>drag=null)
+ addEventListener('pointerup',e=>{
+  // Without a captured pointer a click fires and a drag still looks around.
+  if(self.active&&pressed&&!locked()&&e.button===0&&hypot(e.clientX-pressed.clientX,e.clientY-pressed.clientY)<5)fire()
+  drag=pressed=null
+ })
  addEventListener('pointercancel',()=>drag=null)
  addEventListener('pointermove',e=>{
   if(!self.active)return
@@ -144,15 +288,22 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave}){
  // Escape releases the pointer without a key event. Switching windows does
  // the same, but then the walk should wait where it is.
  document.addEventListener('pointerlockchange',()=>{
-  if(self.active&&!locked()&&document.hasFocus()&&!document.hidden)leave()
+  if(self.active&&!locked()&&document.hasFocus()&&!document.hidden)stop()
  })
  addEventListener('blur',()=>keys.clear())
  addEventListener('keyup',e=>keys.delete(e.code))
  function key(e){
-  if(e.code==='Escape'||e.code==='KeyG'&&!e.repeat){leave();return}
+  if(e.code==='Escape'){if(!e.repeat)stop();return}
+  if(e.code==='KeyF'&&!e.repeat&&!flight&&!room&&!busy&&brink(player.x,player.z,player.az,outdoors)){takeOff();return}
+  if(e.code==='KeyG'&&!e.repeat&&!flight)arm(!gun?.active)
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)fire()}
   if(e.code==='KeyN'&&!e.repeat)document.getElementById('light').click()
   if(/^(Key[WASDQE]|Arrow|Shift)/.test(e.code)){keys.add(e.code);e.preventDefault()}
  }
- const self={active:false,camera,player,enter,leave,resize,update,key}
+ const self={active:false,camera,player,enter,leave,resize,update,key,
+  get scene(){return room?.scene},
+  get overlay(){return self.active&&gun?.active?gun:null},
+  // Walls muffle the village, except for the lively sounds of the inn itself.
+  ear:()=>room?{x:doorway.site.x,z:doorway.site.z,az:player.az,near:room.inn?1.9:.6}:{x:player.x,z:player.z,az:player.az,near:flight?1.9/(1+Math.max(0,flight.y-outdoors(flight.x,flight.z))/14):1.9}}
  return self
 }

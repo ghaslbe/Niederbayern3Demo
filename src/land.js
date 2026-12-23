@@ -1,11 +1,26 @@
 import * as T from 'three'
 import {scene,V,C,PI,TAU,r,rand,pick,abs,sin,cos,hypot,smooth,noise,tint,canvas,texture,pixels,flush,applyShadows,terrainSize,put,ball,flat,shade,group,rod,lump,log,rock,cone,bark,cyl,wood} from './core.js'
 import {stump} from './yard.js'
+import {pierce} from './craters.js'
 
 import {track,yard,clearing,height,crags,sites,bank,railClearance,railTreeGap} from './map.js'
-function grassAmount(x,z,t=track(x,z)){
+export function grassAmount(x,z,t=track(x,z)){
  const n=(noise(x*1.35,z*1.35)-.5)*.59+(noise(x*.55,z*.55)-.5)*1.12
  return smooth(Math.min(t-.81,yard(x,z)+.42)+n+.11)
+}
+// Fine soil grain that only appears within a few steps of the camera.
+export function closeUp(material,size){
+ const grain=texture(pixels(256,256,(u,v)=>{
+  const a=128+70*(noise(u*24,v*24)-.5)+70*(noise(u*61,v*61)-.5)+r(-34,34);return [a,a,a]
+ }))
+ grain.wrapS=grain.wrapT=T.MirroredRepeatWrapping
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.grain={value:grain}
+  shader.fragmentShader='uniform sampler2D grain;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ float close=1.-smoothstep(4.,26.,length(vViewPosition));
+ if(close>0.)diffuseColor.rgb*=mix(1.,.42+1.16*texture2D(grain,vMapUv*${(size/2.4).toFixed(1)}).g*1.75,close*.75);`)
+ }
+ return material
 }
 export function ground(){
  const size=terrainSize
@@ -34,7 +49,7 @@ export function ground(){
  }
  geometry.computeVertexNormals()
  const meadow=texture(soil)
- const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({map:meadow,roughness:1}))
+ const mesh=new T.Mesh(geometry,pierce(closeUp(new T.MeshStandardMaterial({map:meadow,roughness:1}),size)))
  mesh.receiveShadow=true;scene.add(mesh)
 }
 function foliageGeometry(pos,colors,normal){
@@ -42,7 +57,7 @@ function foliageGeometry(pos,colors,normal){
  for(const [name,array] of Object.entries({position:pos,color:colors,normal}))g.setAttribute(name,new T.Float32BufferAttribute(array,3))
  return g
 }
-const greenery=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+const greenery=pierce(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
 function grass(){
  const pos=[],colors=[],normals=[]
  for(let i=0;i<65300;i++){

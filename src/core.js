@@ -54,7 +54,10 @@ export const wood=mat(grain()), bark=mat(grain(false,true)), tile=mat(grain(true
 export const metal=mat(null,{metalness:.43,roughness:.6}), lit=new T.MeshBasicMaterial()
 export const cube=new T.BoxGeometry(), rounded=new RoundedBoxGeometry(1,1,1,1,.065),ball=new T.IcosahedronGeometry(1,0), pebble=new T.DodecahedronGeometry(1,0),cylinder=new T.CylinderGeometry(1,1,1,12),cone=new T.CylinderGeometry(.68,1,1,9)
 export const up=V(0,1,0)
-let batches=new Map()
+let batches=new Map(),alive=false,beings=0
+// People and animals get batches of their own, so that no shot harms them.
+// Every piece remembers whom it belongs to, as people answer back.
+export const living=(build,kind='animal')=>(...args)=>{const saved=alive;alive=kind;beings++;build(...args);alive=saved}
 const dummy=new T.Object3D()
 let origin=new T.Matrix4()
 export function group(x,y,z,angle,fn){
@@ -63,13 +66,13 @@ export function group(x,y,z,angle,fn){
  fn();origin=saved
 }
 export function put(geo,material,x,y,z,w,h,d,color,rx=0,ry=0,rz=0){
- const key=geo.id+'_'+material.id
- if(!batches.has(key))batches.set(key,{geo,material,items:[]})
+ const key=geo.id+'_'+material.id+(alive?'_'+alive:'')
+ if(!batches.has(key))batches.set(key,{geo,material,items:[],alive})
  dummy.position.set(x,y,z)
  if(rx?.isQuaternion)dummy.quaternion.copy(rx)
  else dummy.rotation.set(rx,ry,rz,'YXZ')
  dummy.scale.set(w,h,d);dummy.updateMatrix()
- batches.get(key).items.push([dummy.matrix.clone().premultiply(origin),C(color)])
+ batches.get(key).items.push([dummy.matrix.clone().premultiply(origin),C(color),beings])
 }
 // Group movable parts in their own local coordinate system, independent
 // of the batched walls. The panel pivots about its hinge when someone passes.
@@ -87,8 +90,10 @@ export function doorLeaf(index,hinge,depth,build){
  origin=saved;batches=staticBatch
 }
 export function flush(parent=scene){
- for(const {geo,material,items} of batches.values()){
+ for(const {geo,material,items,alive} of batches.values()){
   const mesh=new T.InstancedMesh(geo,material,items.length)
+  mesh.userData.living=alive
+  if(alive==='person')mesh.userData.who=items.map(item=>item[2])
   items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
   mesh.castShadow=parent===scene&&material!==lit;mesh.receiveShadow=true;parent.add(mesh)
  }

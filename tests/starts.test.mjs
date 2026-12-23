@@ -27,3 +27,14 @@ test('A camera between places picks the closer building and skips blocked ground
  assert.ok(Math.hypot(next.x-first.x,next.z-first.z)>1)
  assert.ok(track(next.x,next.z)<.7)
 })
+
+test('Ending a flight anywhere leads to a path nearby',async()=>{
+ const {nearestPath}=await import('../src/starts.js'),{track}=await import('../src/map.js'),{nearCastleRoad}=await import('../src/castle-routes.js')
+ for(const [x,z] of [[-80,330],[-86,270],[0,20],[150,60],[-150,200],[60,-120],[-200,480]]){
+  const p=nearestPath(x,z,1)
+  assert.ok(p&&(track(p.x,p.z)<.7||nearCastleRoad(p.x,p.z)),x+','+z)
+  assert.ok(Number.isFinite(p.az))
+ }
+ const p=nearestPath(-104,310,0)
+ assert.ok(Math.hypot(p.x+104,p.z-310)<4)
+})

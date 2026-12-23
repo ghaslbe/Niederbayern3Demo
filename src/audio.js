@@ -17,6 +17,7 @@ export function audioController(button){
  let ctx,output,loading,ready=false,enabled=false,previous=null
  const channels={},samples={},lastSample={}
  let limiter,listener,woodMix,railSound
+ let rush=null
  let lastSite=-1,nextBell=0,nextName='church',ringing
  function indicate(message){
   const active=enabled&&ready
@@ -59,7 +60,7 @@ export function audioController(button){
  }
  async function setEnabled(on){
   enabled=on
-  if(!on){volume();indicate();return}
+  if(!on){speech?.cancel();volume();indicate();return}
   try{
    if(!ctx)ctx=new AudioContext()
    const playing=ctx.resume()
@@ -85,6 +86,19 @@ export function audioController(button){
  })
  document.addEventListener('visibilitychange',volume)
  indicate()
+ // Speech stays on this computer: voices that need a server are never used.
+ const speech=globalThis.speechSynthesis
+ // Browsers load their list of voices only after the first request.
+ speech?.getVoices()
+ function shout(who=0){
+  if(!enabled||document.hidden||!speech)return
+  const voices=speech.getVoices().filter(v=>v.localService&&/^de\b/i.test(v.lang))
+  if(!voices.length)return
+  const line=new SpeechSynthesisUtterance('Spinnst du?!')
+  line.voice=voices[who%voices.length];line.lang=line.voice.lang
+  line.pitch=.75+.13*(who*3%7);line.rate=1+.06*(who%4)
+  speech.cancel();speech.speak(line)
+ }
  function play(name,pitch,level,spatial){
   if(!ready||!enabled||document.hidden||!spatial)return
   const {gain,pan,cutoff}=spatial
@@ -149,6 +163,37 @@ export function audioController(button){
  }
  return {update,
   step:(x,z,paving,person)=>play(paving?'stone':'steps',[.96,1.08,1.01][person],paving?1.12:1,listener&&footfall(listener,x,z)),
-  chop:()=>play('axe',1,1.65,woodMix)
+  chop:()=>play('axe',1,1.65,woodMix),
+  shout,
+  // Rushing air around the glider, from 0 (silent) to 1.
+  breeze(level){
+   if(!ready)return
+   if(!rush){
+    if(!level)return
+    const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),data=buffer.getChannelData(0)
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),volume=ctx.createGain()
+    source.buffer=buffer;source.loop=true;filter.type='bandpass';filter.Q.value=.6;volume.gain.value=0
+    source.connect(filter).connect(volume).connect(limiter);source.start();rush={filter,volume}
+   }
+   rush.volume.gain.setTargetAtTime(.17*level*level,ctx.currentTime,.25)
+   rush.filter.frequency.setTargetAtTime(260+620*level,ctx.currentTime,.25)
+  },
+  bang(indoors){
+   if(!ready||!enabled||document.hidden)return
+   // Black powder: a sharp crack, a deep thump and an echo from the hills.
+   const t=ctx.currentTime,length=indoors?.5:1.7,buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*length),ctx.sampleRate),data=buffer.getChannelData(0)
+   for(let i=0;i<data.length;i++){
+    const s=i/ctx.sampleRate,echo=indoors?0:.13*Math.exp(-(((s-.42)/.09)**2))+.07*Math.exp(-(((s-.85)/.16)**2))
+    data[i]=(Math.random()*2-1)*(Math.exp(-s*24)+echo)
+   }
+   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),volume=ctx.createGain(),thump=ctx.createOscillator(),body=ctx.createGain()
+   source.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(7200,t);filter.frequency.exponentialRampToValueAtTime(650,t+.35)
+   volume.gain.value=.8;thump.frequency.setValueAtTime(130,t);thump.frequency.exponentialRampToValueAtTime(38,t+.2)
+   body.gain.setValueAtTime(.85,t);body.gain.exponentialRampToValueAtTime(.001,t+.3)
+   source.connect(filter).connect(volume).connect(limiter);thump.connect(body).connect(limiter)
+   source.start(t);thump.start(t);thump.stop(t+.32)
+   source.onended=()=>{source.disconnect();filter.disconnect();volume.disconnect();thump.disconnect();body.disconnect()}
+  }
  }
 }
