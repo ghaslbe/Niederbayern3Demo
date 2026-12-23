@@ -165,6 +165,23 @@ export function audioController(button){
   step:(x,z,paving,person)=>play(paving?'stone':'steps',[.96,1.08,1.01][person],paving?1.12:1,listener&&footfall(listener,x,z)),
   chop:()=>play('axe',1,1.65,woodMix),
   shout,
+  // A hollow groan, placed in stereo like the footsteps of the villagers.
+  groan(x,z,hurt=false){
+   if(!ready||!enabled||document.hidden||!listener)return
+   const {gain,pan}=footfall(listener,x,z),level=Math.max(gain,.035)*(hurt?1.5:1.15),t=ctx.currentTime,length=hurt?.7:1.5+Math.random()*.7
+   const voice=ctx.createOscillator(),wobble=ctx.createOscillator(),depth=ctx.createGain(),volume=ctx.createGain(),panner=ctx.createStereoPanner(),base=66+Math.random()*30
+   voice.type='sawtooth';voice.frequency.setValueAtTime(base*(hurt?1.7:.9),t);voice.frequency.linearRampToValueAtTime(base*1.25,t+length*.35);voice.frequency.linearRampToValueAtTime(base*.62,t+length)
+   wobble.frequency.value=5+Math.random()*4;depth.gain.value=5;wobble.connect(depth).connect(voice.frequency)
+   volume.gain.setValueAtTime(0,t);volume.gain.linearRampToValueAtTime(level,t+.16);volume.gain.setValueAtTime(level,t+length*.55);volume.gain.linearRampToValueAtTime(0,t+length)
+   panner.pan.value=pan
+   const mouths=[[430,5,1],[820,7,.6],[2300,8,.13]].map(([f,q,g])=>{
+    const filter=ctx.createBiquadFilter(),part=ctx.createGain();filter.type='bandpass';filter.Q.value=q;part.gain.value=g*2.4
+    filter.frequency.setValueAtTime(f*.75,t);filter.frequency.linearRampToValueAtTime(f*1.2,t+length*.4);filter.frequency.linearRampToValueAtTime(f*.7,t+length)
+    voice.connect(filter).connect(part).connect(volume);return [filter,part]
+   }).flat()
+   volume.connect(panner).connect(limiter);voice.start(t);wobble.start(t);voice.stop(t+length);wobble.stop(t+length)
+   voice.onended=()=>[voice,wobble,depth,volume,panner,...mouths].forEach(n=>n.disconnect())
+  },
   // Rushing air around the glider, from 0 (silent) to 1.
   breeze(level){
    if(!ready)return

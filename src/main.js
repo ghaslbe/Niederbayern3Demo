@@ -221,7 +221,7 @@ function start(){
  const sound=audioController(el('sound'))
  const walk=residents(sound.step,sound.chop)
  el('release').onclick=free
- const promenade=stroll({view,sun,clearView,step:sound.step,bang:sound.bang,shout:sound.shout,breeze:sound.breeze,people:()=>walk.actors,shadowsChanged:()=>shadowDirty=true,onLeave:overview})
+ const promenade=stroll({view,sun,clearView,step:sound.step,bang:sound.bang,shout:sound.shout,breeze:sound.breeze,groan:sound.groan,people:()=>walk.actors,shadowsChanged:()=>shadowDirty=true,onLeave:overview})
  function goForAWalk(ramp=false){
   release();isOverview=false;selected=-1
   label('Spaziergang')

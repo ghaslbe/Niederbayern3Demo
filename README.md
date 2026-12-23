@@ -20,6 +20,7 @@ Das alles lässt sich auch aus der Nähe erleben:
 - **Häuser betreten**, vom Wirtshaus über die Kirche bis zum Thronsaal und Spiegelsaal
 - **Gleitschirm fliegen** von der Rampe am Schloss Falkenstein bis ins Dorf
 - **Vorderlader ausprobieren**, mit Kratern, Einschusslöchern und empörten Dorfbewohnern
+- **Zombies vertreiben**, die vereinzelt durch die Landschaft schlurfen
 
 ## Voraussetzungen
 
@@ -66,10 +67,13 @@ Der Spaziergang beginnt auf einem Weg beim Gebäude, das der Kamera am nächsten
 | `N` | Tag und Nacht |
 | `G` | Büchse hervorholen oder wegstecken |
 | Klick oder Leertaste | mit der Büchse schießen |
+| `Z` | Zombies aus- oder einschalten |
 | `F` | an einem steilen Abhang mit dem Gleitschirm abspringen |
 | `Esc` | zurück zur Dorfansicht |
 
-Schüsse hinterlassen Krater im Boden, Löcher in Wänden und Fontänen im Wasser. Mehrere Treffer an einer Stelle vergrößern den Krater. Höchstens 48 Krater bleiben bestehen, danach wachsen die ältesten wieder zu. Tiere bleiben unbehelligt, getroffene Leute rufen nur empört „Spinnst du?!“. Dafür nutzt das Spiel eine auf dem Gerät installierte deutsche Stimme, ohne sie bleibt der Ruf stumm.
+Schüsse hinterlassen Krater im Boden, Löcher in Wänden und Fontänen im Wasser. Mehrere Treffer an einer Stelle vergrößern den Krater. Höchstens 48 Krater bleiben bestehen, danach wachsen die ältesten wieder zu. Tiere bleiben unbehelligt, getroffene Leute rufen nur empört „Spinnst du?!“. Für den Ruf nutzt das Spiel eine auf dem Gerät installierte deutsche Stimme, ohne sie bleibt der Ruf stumm.
+
+Unterwegs steigen höchstens fünf Zombies in Tracht aus dem Boden. Sie sind langsamer als ein Spaziergänger und schubsen nur, wenn sie einen erwischen. Ein Treffer genügt, dann zerfallen sie zu Moos und Staub, und nach einer Weile taucht anderswo ein neuer auf. In den Häusern ist man vor ihnen sicher.
 
 ### Gleitflug
 
@@ -94,7 +98,7 @@ Der Ton startet beim ersten Klick oder Tastendruck im Spiel. Neben Wasser, Mühl
 - `src/` enthält Spielszene, Innenräume, Figuren, Kamera, Steuerung, Gleitflug und Geräuschmischung.
 - `audio/` enthält die eingebetteten MP3-Quelldateien.
 - `build.mjs` bündelt die Anwendung als eigenständige `index.html`.
-- `tests/` enthält Tests für Landschaft, Gewässer, Geräusche, Wege, Figuren, Verkehr, Krater und Gleitflug.
+- `tests/` enthält Tests für Landschaft, Gewässer, Geräusche, Wege, Figuren, Verkehr, Krater, Gleitflug und Zombies.
 - `1797494154415.jpeg` ist die Bildvorlage des ursprünglichen Hauses.
 
 ## Veröffentlichung

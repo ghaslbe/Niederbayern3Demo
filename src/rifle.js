@@ -81,8 +81,8 @@ export function targets(pieces){
 // Moving people: closest approach between the shot and the line from boots to hat.
 function personHit(from,dir,far,actors){
  let best=null
- actors.forEach(({root},who)=>{
-  if(!root.visible)return
+ actors.forEach(({root,down},who)=>{
+  if(!root.visible||down)return
   const p=root.position,x=from.x-p.x,z=from.z-p.z,flat=dir.x*dir.x+dir.z*dir.z
   if(flat<1e-6)return
   const b=x*dir.x+z*dir.z,c=x*x+z*z-.32*.32,q=b*b-flat*c
@@ -185,7 +185,7 @@ function bowls(scene){
  }
  return {shape,fill(c){const m=meshes.get(c);if(m){scene.remove(m);m.geometry.dispose();meshes.delete(c)}}}
 }
-export function rifle(outer,{bang,thud,shadowsChanged,shout=()=>{},people=()=>[]}){
+export function rifle(outer,{bang,thud,shadowsChanged,shout=()=>{},people=()=>[],undead=()=>[],felled=()=>{}}){
  const {scene,camera,root,sky,sun}=build(),maps={glow:glowMap(),hole:holeMap()},earth=bowls(outer),places=new Map()
  const flash=new T.Sprite(new T.SpriteMaterial({map:maps.glow,color:0xffb347,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));flash.position.set(0,.03,-1.42);flash.visible=false;root.add(flash)
  let drawn=0,wait=0,kick=0,burn=0
@@ -207,6 +207,13 @@ export function rifle(outer,{bang,thud,shadowsChanged,shout=()=>{},people=()=>[]
    for(let i=0;i<5;i++)fx.puff(muzzle.clone().addScaledVector(dir,i*.14),dir.clone().multiplyScalar(1.6+i*.5).add(V(Math.random()-.5,.35,Math.random()-.5)),0xe9e4da,.5+.14*i,1.1+Math.random()*.6,.36)
    const soil=indoors?null:terrainHit(from,dir,range),solid=aim(from,dir,soil?.distance??range)
    const person=indoors?null:personHit(from,dir,(solid??soil)?.distance??range,people())
+   const ghoul=indoors?null:personHit(from,dir,(person??solid??soil)?.distance??range,undead())
+   if(ghoul){
+    // Moss and dust fly, nothing gruesome.
+    fx.burst(ghoul.point,ghoul.normal,[0x8fb36a,0x5c6b3a,0xcfc9ad],26,2.6,.05,height(ghoul.point.x,ghoul.point.z)+.03)
+    for(let i=0;i<4;i++)fx.puff(ghoul.point,ghoul.normal.clone().multiplyScalar(.8).add(V((Math.random()-.5)*.8,.6,(Math.random()-.5)*.8)),0x9fc07a,.8,.9,.45)
+    ghoul.kind='zombie';felled(ghoul.who,ghoul.point);return ghoul
+   }
    const hit=person??solid??soil
    if(!hit)return null
    const {x,y,z}=hit.point

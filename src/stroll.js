@@ -8,6 +8,7 @@ import {doorAhead,doorways,interior} from './interiors.js'
 import {meadow} from './meadow.js'
 import {rifle,targets} from './rifle.js'
 import {glider} from './glider.js'
+import {zombies} from './zombies.js'
 import {pad,padHeight,launch,glide,touchdown,brink,slope,escapes} from './flight.js'
 import {sin,cos,hypot,PI} from './math.js'
 
@@ -38,7 +39,7 @@ void main(){vec3 n=normalize(d);float h=max(n.y,0.);
  return {sky,uniforms}
 }
 // First-person walk. The overview camera stays untouched and resumes on exit.
-export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shout,people,breeze}){
+export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shout,people,breeze,groan}){
  const camera=new T.PerspectiveCamera(66,1,.07,1300)
  camera.rotation.order='YXZ'
  const {sky,uniforms}=skyDome(),hint=document.getElementById('strollHint')
@@ -46,7 +47,8 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
  const curtain=document.getElementById('curtain'),title=document.getElementById('title')
  let outside,turf,world,footing=outdoors,room=null,doorway=null,busy=false,travelled=0,lastStep=0,drag=null,fog,sway=0
  const sight=document.getElementById('sight'),walkHint=hint.textContent
- let gun=null,pressed=null,wings=null,obstacle=null,flight=null,settle=0,idle=0,brinkHint=false,raised=0,ended=-1e9
+ let gun=null,pressed=null,wings=null,obstacle=null,flight=null,settle=0,idle=0,brinkHint=false,raised=0,ended=-1e9,undead=null,haunted=true,felled=0,shove=0
+ const tally=document.getElementById('tally'),push={x:0,z:0}
  const orbit={az:0,pitch:0},from=V(0,0,0),turned=new T.Quaternion(),chase=V(0,0,0),aimed=V(0,0,0)
  scene.add(sun.target)
  function look(dx,dy){
@@ -86,9 +88,23 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
   resize();lightAround();shadowsChanged();lock()
   document.activeElement?.blur?.()
  }
+ const count=()=>{tally.hidden=!felled||!self.active;tally.textContent=felled+(felled===1?' Zombie':' Zombies')+' erledigt'}
+ function haunt(on){
+  haunted=on;if(!on)undead?.hide()
+ }
+ // Shoved aside by cold hands: a fright, but no harm done.
+ function roam(dt,time){
+  if(!haunted)return
+  undead??=zombies({ground:outdoors,free})
+  for(const e of undead.update(dt,time,player)){
+   if(e.kind==='grab'){push.x=e.x;push.z=e.z2;shove=.4}
+   groan?.(e.z.x,e.z.z,e.kind==='grab')
+  }
+  if(shove>0){shove-=dt;advance(push.x*dt*5.5,push.z*dt*5.5);player.pitch=clampTo(player.pitch+dt*.35*(shove>.2?1:-1),1.45);lightAround()}
+ }
  // The rifle is assembled the first time somebody asks for it.
  function arm(on){
-  if(on)gun??=rifle(scene,{bang,thud:(x,z,hard)=>step(x,z,hard,2),shout,people,shadowsChanged})
+  if(on)gun??=rifle(scene,{bang,thud:(x,z,hard)=>step(x,z,hard,2),shout,people,shadowsChanged,undead:()=>haunted&&undead?undead.actors:[],felled:(i,p)=>{if(undead.hit(i)){felled++;count();groan?.(p.x,p.z,true)}}})
   if(on&&flight)return
   gun?.toggle(on,room?.scene??scene,room?.root??scene)
   sight.hidden=!on
@@ -172,8 +188,8 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
   if(!self.active)return
   arm(false)
   if(flight){flight=null;wings.show(false);breeze?.(0)}
-  settle=0
-  self.active=false;sky.visible=false;keys.clear();drag=null
+  settle=shove=0;undead?.hide()
+  self.active=false;felled=0;count();sky.visible=false;keys.clear();drag=null
   room=doorway=null;footing=outdoors;busy=false;curtain.classList.remove('shut');turf.hide()
   ;[scene.fog.near,scene.fog.far]=fog
   centre.set(0,0,0);sun.position.copy(sunHome);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld()
@@ -267,7 +283,7 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
   gun?.update(dt,light,sway,travelled)
   sky.position.copy(camera.position)
   if(room)room.update(time,dt,light)
-  else turf.follow(player.x,player.z)
+  else{turf.follow(player.x,player.z);if(!busy)roam(dt,time)}
  }
  view.addEventListener('pointerdown',e=>{
   if(!self.active)return
@@ -297,6 +313,7 @@ export function stroll({view,sun,clearView,shadowsChanged,step,onLeave,bang,shou
   if(e.code==='KeyF'&&!e.repeat&&!flight&&!room&&!busy&&brink(player.x,player.z,player.az,outdoors)){takeOff();return}
   if(e.code==='KeyG'&&!e.repeat&&!flight)arm(!gun?.active)
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)fire()}
+  if(e.code==='KeyZ'&&!e.repeat)haunt(!haunted)
   if(e.code==='KeyN'&&!e.repeat)document.getElementById('light').click()
   if(/^(Key[WASDQE]|Arrow|Shift)/.test(e.code)){keys.add(e.code);e.preventDefault()}
  }
